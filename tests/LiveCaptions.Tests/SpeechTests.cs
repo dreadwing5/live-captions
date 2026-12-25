@@ -36,6 +36,14 @@ public class SpeechTests
     }
 
     [Fact]
+    public async Task Captions_know_when_they_were_said()
+    {
+        var finals = (await Run(new FakeEngine(), (3.2, false), (2, true), (1.6, false), (1.2, true), (1.6, false))).Where(c => c.IsFinal).ToList();
+        Assert.Equal([3.2, 6.8], finals.Select(c => Math.Round(c.Start!.Value.TotalSeconds, 2)));
+        Assert.Equal([5.2, 8.0], finals.Select(c => Math.Round(c.End!.Value.TotalSeconds, 2)));
+    }
+
+    [Fact]
     public async Task Words_show_while_still_speaking()
     {
         var channel = Channel.CreateUnbounded<byte[]>();
@@ -66,7 +74,7 @@ public class SpeechTests
         await captions.MoveNextAsync();
         for (var i = 0; i < 10; i++) channel.Writer.TryWrite(Tone(0.1, true));
         await Task.Run(async () => await captions.MoveNextAsync()).WaitAsync(TimeSpan.FromSeconds(5));
-        Assert.Equal(new Caption("14.0s", true), captions.Current);
+        Assert.Equal(("14.0s", true), (captions.Current.Text, captions.Current.IsFinal));
     }
 
     [Fact]

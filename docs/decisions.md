@@ -2,6 +2,26 @@
 
 What was chosen, why, what it costs, and when to look at it again. Newest first.
 
+## 2026-12-25: Material theme and a transparency slider
+
+**Decision.** Added Material as a fourth theme, using the Material.Avalonia library. The three background steps became a slider from 0% to 100%.
+
+**Why.** The owner asked for Material UI and for control over the background's transparency.
+
+**Trade-off.** The library adds a font and a second set of control styles to check. Its slider ignores clicks beside the handle, so the settings window handles those. The old background choice is not carried over; everyone starts at 100%.
+
+**Revisit when** Material.Avalonia fixes the slider, or a light Material theme is wanted.
+
+## 2026-12-25: Recording with a timed transcript
+
+**Decision.** A Record button saves the audio as WAV, with the captions as text and as SRT subtitles. Times come from the audio itself, not the clock, so they match the file even when transcription runs late.
+
+**Why.** The owner asked to record audio and get a transcription with timestamps.
+
+**Trade-off.** WAV is large, but survives a crash and is what voice training needs. Times are per phrase, not per word. With another computer, both need this version, or the transcript stays empty.
+
+**Revisit when** recordings take too much space, or subtitles need shorter lines.
+
 ## 2026-12-25: Features from Windows Live Captions
 
 **Decision.** Added computer sound, a fixed position at the top or bottom of the screen, caption fonts and colours, and a shortcut to show or hide.

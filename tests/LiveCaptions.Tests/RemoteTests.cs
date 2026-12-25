@@ -48,7 +48,12 @@ public sealed class RemoteTests : IDisposable
     public async Task Captions_come_back_and_it_can_reconnect()
     {
         var port = await Start();
-        for (var i = 0; i < 2; i++) Assert.Equal("1.6s", (await Ask(port, "abcd efgh 2345")).Last(c => c.IsFinal).Text);
+        for (var i = 0; i < 2; i++)
+        {
+            var said = (await Ask(port, "abcd efgh 2345")).Last(c => c.IsFinal);
+            Assert.Equal("1.6s", said.Text);
+            Assert.Equal(1.6, (said.End!.Value - said.Start!.Value).TotalSeconds, 2);
+        }
     }
 
     [Fact]

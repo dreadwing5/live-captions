@@ -3,9 +3,12 @@ using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using LiveCaptions.Audio;
 using LiveCaptions.Remote;
 using LiveCaptions.Speech;
@@ -14,7 +17,7 @@ namespace LiveCaptions.UI;
 
 internal sealed class SettingsWindow : Window
 {
-    private const string AppFont = "Rajdhani (built in)";
+    private const string AppFont = "Same as theme";
     private const string DefaultMicrophone = "Windows default";
     private readonly ComboBox microphone = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
     private readonly RadioButton here = new() { Content = "This computer", GroupName = "where" };
@@ -25,13 +28,14 @@ internal sealed class SettingsWindow : Window
     private readonly ComboBox place = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
     private readonly ComboBox font = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
     private readonly ComboBox colour = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
+    private readonly Slider transparency = new() { Minimum = 0, Maximum = 100, TickFrequency = 5, IsSnapToTickEnabled = true };
     private readonly TextBox words = new();
     private readonly TextBox address = new() { PlaceholderText = "Address, such as 192.168.1.20" };
     private readonly TextBox code = new() { PlaceholderText = "Pairing code shown on that computer" };
     private readonly CheckBox share = new() { Content = "Let another computer use this one" };
     private readonly TextBlock shareDetails = new() { Foreground = new SolidColorBrush(Look.Muted), TextWrapping = TextWrapping.Wrap };
 
-    public SettingsWindow(Settings settings, Action<Settings> save)
+    public SettingsWindow(Settings settings, Action<int> previewTransparency, Action<Settings> save)
     {
         Title = "Live Captions settings";
         Width = 560;
@@ -60,6 +64,19 @@ internal sealed class SettingsWindow : Window
         colour.SelectedIndex = (int)settings.CaptionColour;
         sound.SelectionChanged += (_, _) => microphone.IsEnabled = sound.SelectedIndex != (int)Sound.Computer;
         microphone.IsEnabled = settings.Sound != Sound.Computer;
+        transparency.Value = settings.Transparency;
+        var amount = new TextBlock { Text = $"{settings.Transparency}%", Width = 48, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+        transparency.ValueChanged += (_, e) =>
+        {
+            amount.Text = $"{(int)e.NewValue}%";
+            previewTransparency((int)e.NewValue);
+        };
+        // HACK: The Material slider ignores clicks beside its handle, so the value is set here.
+        transparency.AddHandler(PointerPressedEvent, (_, e) =>
+        {
+            if (e.Source is Visual pressed && pressed.FindAncestorOfType<Thumb>(true) is not null) return;
+            transparency.Value = 100 * e.GetPosition(transparency).X / transparency.Bounds.Width;
+        }, RoutingStrategies.Tunnel);
         words.Text = settings.Words;
         (here.IsChecked, there.IsChecked) = (!settings.UseOtherComputer, settings.UseOtherComputer);
         (address.Text, code.Text, share.IsChecked) = (settings.Address, settings.OtherCode, settings.Share);
@@ -79,7 +96,7 @@ internal sealed class SettingsWindow : Window
         share.IsCheckedChanged += (_, _) => Refresh();
         Refresh();
 
-        var accept = new Button
+        var accept = Look.IsMaterial ? new Button { Content = "SAVE", IsDefault = true, HorizontalAlignment = HorizontalAlignment.Right } : new Button
         {
             Padding = default,
             Background = Brushes.Transparent,
@@ -97,6 +114,7 @@ internal sealed class SettingsWindow : Window
             {
                 Microphone = microphone.SelectedIndex > 0 ? (string)microphone.SelectedItem! : "",
                 Quality = (Quality)quality.SelectedIndex,
+                Transparency = (int)transparency.Value,
                 Theme = (ThemeName)theme.SelectedItem!,
                 Sound = (Sound)sound.SelectedIndex,
                 Placement = (Placement)place.SelectedIndex,
@@ -127,7 +145,8 @@ internal sealed class SettingsWindow : Window
                     header, Pair(Row("Listen to", sound), Row("Microphone", microphone)),
                     Row("Transcribe on", new StackPanel { Orientation = Orientation.Horizontal, Spacing = 20, Children = { here, there } }),
                     remote, local, names, Pair(Row("Theme", theme), Row("Position", place)),
-                    Pair(Row("Caption font", font), Row("Caption colour", colour)), share, shareDetails, accept,
+                    Pair(Row("Caption font", font), Row("Caption colour", colour)),
+                    Row("Background transparency", new DockPanel { Children = { Docked(amount), transparency } }), share, shareDetails, accept,
                 },
             },
         };

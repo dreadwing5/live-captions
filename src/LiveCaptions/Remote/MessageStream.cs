@@ -2,7 +2,7 @@ using System.Text;
 
 namespace LiveCaptions.Remote;
 
-public enum MessageKind : byte { Audio = 1, Ready = 2, Partial = 3, Final = 4, Busy = 5, End = 6 }
+public enum MessageKind : byte { Audio = 1, Ready = 2, Partial = 3, Final = 4, Busy = 5, End = 6, Times = 7 }
 
 /// <summary>Messages over a secure channel: one byte for the kind, then the body.</summary>
 public sealed class MessageStream(SecureChannel channel)

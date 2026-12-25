@@ -1,5 +1,6 @@
 using System.Net;
 using Avalonia;
+using LiveCaptions.Audio;
 using LiveCaptions.Remote;
 using LiveCaptions.Speech;
 using LiveCaptions.UI;
@@ -14,7 +15,9 @@ public static class Program
         var data = Option(args, "--data");
         var folder = data ?? Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LiveCaptions");
-        var service = new CaptionService(new ModelStore(Path.Combine(folder, "models")), Option(args, "--test-file"));
+        var recordings = data is not null ? Path.Combine(data, "recordings") : Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Live Captions");
+        var service = new CaptionService(new ModelStore(Path.Combine(folder, "models")), new Recorder(recordings), Option(args, "--test-file"));
         if (args.Contains("--server")) return ServeAsync(service, folder, args).GetAwaiter().GetResult();
 
         using var single = new Mutex(true, "dreadwing5.LiveCaptions", out var first);

@@ -94,7 +94,11 @@ public sealed class CaptionServer(ISpeechEngine engine, string code)
         try
         {
             await foreach (var caption in new SpeechSession(engine).RunAsync(audio.Reader, ended.Token))
+            {
+                if (caption is { Start: { } start, End: { } end })
+                    await messages.SendAsync(MessageKind.Times, FormattableString.Invariant($"{start.Ticks} {end.Ticks}"), ended.Token);
                 await messages.SendAsync(caption.IsFinal ? MessageKind.Final : MessageKind.Partial, caption.Text, ended.Token);
+            }
             await messages.SendAsync(MessageKind.End, "", ended.Token);
         }
         finally

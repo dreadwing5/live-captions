@@ -4,22 +4,29 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using LiveCaptions.Audio;
 
 namespace LiveCaptions.UI;
 
 internal sealed class CaptionWindow : Window
 {
     private const double EdgeSize = 10;
+    private static readonly int[] TransparencySteps = [100, 50, 10];
     private readonly CaptionView view = new();
+    private static readonly TimeSpan SavedNoticeTime = TimeSpan.FromSeconds(5);
     private readonly IconButton eye;
+    private readonly IconButton record;
+    private readonly Recorder recorder;
+    private readonly DispatcherTimer clock = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly StackPanel controls;
     private Placement placement;
     private int[] floating = [];
     private bool reserved;
     private bool shortcutAdded;
 
-    public CaptionWindow(Settings settings, Action openSettings)
+    public CaptionWindow(Settings settings, Recorder recorder, Action openSettings)
     {
+        this.recorder = recorder;
         Title = "Live Captions";
         (Width, Height, MinWidth, MinHeight) = (900, 210, 420, 130);
         WindowDecorations = WindowDecorations.None;
@@ -27,6 +34,9 @@ internal sealed class CaptionWindow : Window
         Background = Brushes.Transparent;
         Topmost = true;
         eye = new IconButton(Glyph.Hidden, "", () => SetInRecordings(!InRecordings));
+        record = new IconButton(Glyph.Record, "Record", StartOrStopRecording);
+        clock.Tick += (_, _) => ShowRecording();
+        recorder.Failed += () => Dispatcher.UIThread.Post(() => EndRecording("Recording stopped, the disk cannot be written"));
         controls = new StackPanel
         {
             Orientation = Orientation.Horizontal,
@@ -36,9 +46,10 @@ internal sealed class CaptionWindow : Window
             IsVisible = false,
             Children =
             {
+                record,
                 new IconButton(Glyph.Smaller, "Smaller text", () => ChangeTextSize(-1)),
                 new IconButton(Glyph.Larger, "Larger text", () => ChangeTextSize(1)),
-                new IconButton(Glyph.Backdrop, "Change background", () => view.Backdrop = (view.Backdrop + 1) % CaptionView.Backdrops.Length),
+                new IconButton(Glyph.Backdrop, "Change transparency", ChangeTransparency),
                 eye,
                 new IconButton(Glyph.Settings, "Settings", openSettings),
                 new IconButton(Glyph.Close, "Close", Close),
@@ -47,7 +58,6 @@ internal sealed class CaptionWindow : Window
         // NOTE: Coloured font smoothing leaves dark fringes on a see-through window.
         TextOptions.SetTextRenderingMode(controls, TextRenderingMode.Antialias);
         Content = new Panel { Children = { view, controls } };
-        view.Backdrop = Math.Clamp(settings.Backdrop, 0, CaptionView.Backdrops.Length - 1);
         view.TextSize = Math.Clamp(settings.TextSize, 0, CaptionView.TextSizes.Length - 1);
         InRecordings = settings.InRecordings;
         Place(settings.Window);
@@ -61,7 +71,11 @@ internal sealed class CaptionWindow : Window
             if (floating.Length == 0) floating = Rectangle();
             Dock();
         };
-        Closing += (_, _) => Undock();
+        Closing += (_, _) =>
+        {
+            Undock();
+            recorder.Stop();
+        };
     }
 
     public event Action? RecordingsChanged;
@@ -73,7 +87,7 @@ internal sealed class CaptionWindow : Window
 
     public Settings Remember(Settings settings) => settings with
     {
-        Backdrop = view.Backdrop,
+        Transparency = view.Transparency,
         TextSize = view.TextSize,
         InRecordings = InRecordings,
         Window = placement == Placement.Floating ? Rectangle() : floating,
@@ -84,6 +98,7 @@ internal sealed class CaptionWindow : Window
     public void UseStyle(Settings settings)
     {
         view.CaptionFont = settings.CaptionFont;
+        view.Transparency = Math.Clamp(settings.Transparency, 0, 100);
         view.CaptionColour = settings.CaptionColour;
         foreach (var control in controls.Children) control.InvalidateVisual();
     }
@@ -110,6 +125,44 @@ internal sealed class CaptionWindow : Window
     }
 
     public event Action? VisibilityChanged;
+    public event Action? RecordingChanged;
+
+    public void StartOrStopRecording()
+    {
+        if (recorder.IsRecording)
+        {
+            recorder.Stop();
+            EndRecording("Recording saved");
+            return;
+        }
+        try
+        {
+            recorder.Start();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            EndRecording("The recording folder cannot be written");
+            return;
+        }
+        clock.Start();
+        ShowRecording();
+        record.Set(Glyph.Stop, "Stop recording");
+        RecordingChanged?.Invoke();
+    }
+
+    private void ShowRecording() => view.Notice = $"Recording {recorder.Length:h\\:mm\\:ss}";
+
+    private void EndRecording(string notice)
+    {
+        clock.Stop();
+        view.Notice = notice;
+        record.Set(Glyph.Record, "Record");
+        RecordingChanged?.Invoke();
+        DispatcherTimer.RunOnce(() =>
+        {
+            if (!recorder.IsRecording) view.Notice = "";
+        }, SavedNoticeTime);
+    }
 
     private void Dock()
     {
@@ -151,6 +204,11 @@ internal sealed class CaptionWindow : Window
     }
 
     private void SetHovered(bool on) => view.Hovered = controls.IsVisible = on;
+
+    private void ChangeTransparency()
+    {
+        view.Transparency = TransparencySteps.FirstOrDefault(step => step < view.Transparency, TransparencySteps[0]);
+    }
 
     private void ChangeTextSize(int step)
     {
