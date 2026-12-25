@@ -6,6 +6,8 @@ See-through captions for your mic, and for anything the computer plays, on top o
 
 ![Live Captions, transparent and with the controls showing](docs/screenshot.png)
 
+How it compares with the captions built into Windows: [docs/windows-live-captions.md](docs/windows-live-captions.md).
+
 ## Use it
 
 Run `LiveCaptions.exe` and wait for "Listening". Nothing needs installing. The first start downloads a speech model (190 MB).
@@ -37,9 +39,11 @@ Blue text is still being worked out. White text is final.
 
 ![Captions fixed to the top, with two caption styles](docs/docked.png)
 
-**Theme** is Space, Dark or Light. It also changes the caption colours: Light uses dark text with a white edge.
+**Background transparency** goes from 0% (solid) to 100% (only the words). The captions change as you drag. The button on the caption window steps through 100%, 50% and 10%. The background stays at least half solid while the mouse is over it, so the buttons can be read.
 
-![The Space, Dark and Light themes](docs/themes.png)
+**Theme** is Space, Dark, Light or Material (Google's Material Design). It also changes the caption colours: Light uses dark text with a white edge.
+
+![The Space, Dark, Light and Material themes](docs/themes.png)
 
 **Names to get right** is a list of words it would otherwise mishear.
 

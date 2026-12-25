@@ -4,7 +4,7 @@ A Windows caption window in C# (.NET 10, Avalonia) with Whisper running on the s
 
 ## Design
 
-Space is the default theme, with Space Kickers as its reference. Reuse it, don't invent. Dark and Light are plain: same font and layout, rounded corners, one accent colour. Check a visible change in all three.
+Space is the default theme, with Space Kickers as its reference. Reuse it, don't invent. Dark and Light are plain: same font and layout, rounded corners, one accent colour. Material uses the Material.Avalonia library for its controls, with Roboto. Check a visible change in all four.
 - Colours are in `src/LiveCaptions/UI/Look.cs`, copied from the game's `Theme.uss`. The font is Rajdhani.
 - In Space, amber marks the active control and anything that needs attention. Blue is for text still being worked out.
 - Space panels have two cut corners and amber brackets. Shading is flat, two tones, with a near-black outline.
