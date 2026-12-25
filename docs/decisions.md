@@ -2,6 +2,36 @@
 
 What was chosen, why, what it costs, and when to look at it again. Newest first.
 
+## 2026-12-25: C# instead of Python, and no dependence on SSH
+
+**Decision.** The app was rewritten in C# with Avalonia and Whisper.net. It transcribes on the PC it runs on, and another PC is optional. This replaces "Audio travels over SSH" below.
+
+**Why.** The owner wants it to run on any computer, with SSH only as one way to reach another one. C# gives one file with nothing to install, and Whisper.net uses AMD, Intel and NVIDIA graphics cards through Vulkan.
+
+**Trade-off.** The file is about 97 MB. On a laptop, captions trail further behind than on the RTX computer.
+
+**Revisit when** captions are wanted on macOS or Linux. The window hiding, click-through and microphone code are Windows only.
+
+## 2026-12-25: Pairing code instead of certificates
+
+**Decision.** The two computers prove they know the pairing code while agreeing on keys: ECDH P-256, then HKDF with the code mixed in, then AES-256-GCM. All three come from .NET.
+
+**Why.** The first version used TLS with a certificate made at start. Windows refused to load it in an SSH session ("Access denied"), so the server could not start there.
+
+**Trade-off.** The message format is our own and has had no outside review. Tests cover a wrong code, changed messages, replayed messages and unreadable traffic.
+
+**Revisit when** the port should be reachable from the internet. It is meant for a home network or a tunnel.
+
+## 2026-12-25: Whisper only looks at the length of the phrase
+
+**Decision.** Whisper is given a window as long as the phrase, not its usual 30 seconds. Repeated phrases are cut to one, and a final caption that looped is transcribed again with the full window.
+
+**Why.** It is two to four times faster on a laptop. Short windows make Whisper more likely to loop, such as "make our life, make our life".
+
+**Trade-off.** A looped caption takes longer, up to 4.5 seconds in one test. Someone who really says a phrase four times in a row sees it once.
+
+**Revisit when** a faster model makes the full window affordable.
+
 ## 2026-12-25: A desktop window instead of a browser page
 
 **Decision.** The captions are drawn by a PySide6 window. The first version was a web page in an Edge app window.

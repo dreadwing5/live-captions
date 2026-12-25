@@ -1,2 +1,0 @@
-PySide6-Essentials==6.12.1
-sounddevice==0.5.6
