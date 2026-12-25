@@ -2,6 +2,16 @@
 
 What was chosen, why, what it costs, and when to look at it again. Newest first.
 
+## 2026-12-25: Features from Windows Live Captions
+
+**Decision.** Added computer sound, a fixed position at the top or bottom of the screen, caption fonts and colours, and a shortcut to show or hide.
+
+**Why.** The owner asked for the features Windows Live Captions has. Other languages and translation were left for later, as they need different, larger models.
+
+**Trade-off.** With "Both", the mic and the computer are mixed into one stream, so captions do not say who spoke. Without headphones the mic also hears the speakers. The shortcut is fixed, because Windows' own Win+Ctrl+L is taken.
+
+**Revisit when** captions should be labelled by speaker, or another app needs Ctrl+Alt+F10.
+
 ## 2026-12-25: Three themes, with Space as the default
 
 **Decision.** Settings offers Space, Dark and Light. Space keeps the Space Kickers look. Dark and Light share its font and layout but have rounded corners and no brackets.

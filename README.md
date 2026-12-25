@@ -2,7 +2,7 @@
 
 <img src="src/LiveCaptions/Assets/icon.png" width="96" alt="Live Captions icon">
 
-See-through captions for your mic, on top of whatever you are doing. Runs on one Windows PC, with nothing sent to a cloud service. A second PC with a faster graphics card can do the work instead.
+See-through captions for your mic, and for anything the computer plays, on top of whatever you are doing. Runs on one Windows PC, with nothing sent to a cloud service. A second PC with a faster graphics card can do the work instead.
 
 ![Live Captions, transparent and with the controls showing](docs/screenshot.png)
 
@@ -13,6 +13,7 @@ Run `LiveCaptions.exe` and wait for "Listening". Nothing needs installing. The f
 - **Move or resize:** drag anywhere, or drag an edge.
 - **Controls:** hover to show text size, background, visibility in recordings, settings and close.
 - **Recordings:** the window is hidden from OBS and other screen capture until you click the eye.
+- **Show or hide:** Ctrl+Alt+F10, or "Show captions" in the tray menu. It keeps listening while hidden.
 - **Clicks:** "Let clicks pass through" in the tray menu makes the window ignore the mouse. Turn it off from the same menu.
 
 Blue text is still being worked out. White text is final.
@@ -26,6 +27,14 @@ Blue text is still being worked out. White text is final.
 | Fast | 60 MB | A PC without a usable graphics card |
 | Balanced | 190 MB | Most PCs |
 | Best | 574 MB | A dedicated graphics card |
+
+**Listen to** chooses the microphone, the computer's own sound (videos and calls), or both. Two voices at the same moment do not transcribe well.
+
+**Position** keeps the captions floating, or fixes them to the top or bottom of the screen, where other windows make room for them.
+
+**Caption font** and **Caption colour** change only the captions.
+
+![Captions fixed to the top, with two caption styles](docs/docked.png)
 
 **Theme** is Space, Dark or Light. It also changes the caption colours: Light uses dark text with a white edge.
 
@@ -73,7 +82,7 @@ Audio and captions are never saved.
 | Path in `src/LiveCaptions` | What is there |
 |---|---|
 | `CaptionService.cs` | Runs captions here or remotely, and retries after a problem |
-| `Audio/` | Microphone and test recordings |
+| `Audio/` | Microphone, computer sound and test recordings |
 | `Speech/` | Speech detection, phrase cutting, Whisper and model downloads |
 | `Remote/` | Pairing, encryption, client and server |
 | `UI/` | Windows, controls, colours and font |
