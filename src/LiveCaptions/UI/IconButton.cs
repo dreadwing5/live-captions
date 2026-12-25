@@ -6,7 +6,7 @@ using Avalonia.Media;
 
 namespace LiveCaptions.UI;
 
-internal enum Glyph { Smaller, Larger, Backdrop, Hidden, Shown, Settings, Close }
+internal enum Glyph { Record, Stop, Smaller, Larger, Backdrop, Hidden, Shown, Settings, Close }
 
 /// <summary>A flat icon drawn in code. The tip is also its name for screen readers.</summary>
 internal sealed class IconButton : Button
@@ -44,6 +44,13 @@ internal sealed class IconButton : Button
         var c = new Point(Bounds.Width / 2, Bounds.Height / 2);
         switch (glyph)
         {
+            case Glyph.Record:
+                context.DrawEllipse(null, pen, c, 8, 8);
+                context.DrawEllipse(brush, null, c, 4, 4);
+                break;
+            case Glyph.Stop:
+                context.DrawRectangle(brush, null, new Rect(c.X - 6, c.Y - 6, 12, 12), 2, 2);
+                break;
             case Glyph.Smaller or Glyph.Larger:
                 var letter = new FormattedText("A", System.Globalization.CultureInfo.InvariantCulture,
                     FlowDirection.LeftToRight, new Typeface(Look.Font), glyph == Glyph.Smaller ? 16 : 25, brush);

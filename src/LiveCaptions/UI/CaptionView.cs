@@ -36,6 +36,9 @@ internal sealed class CaptionView : Control
 
     private FontFamily Font => CaptionFont.Length == 0 ? Look.Font : new FontFamily(CaptionFont);
 
+    /// <summary>Shown whenever it is set, even when the mouse is away.</summary>
+    public string Notice { get; set { field = value; InvalidateVisual(); } } = "";
+
     public void Add(Caption caption)
     {
         partial = caption.IsFinal ? "" : caption.Text;
@@ -50,15 +53,17 @@ internal sealed class CaptionView : Control
         context.FillRectangle(new SolidColorBrush(Colors.Black, 0.004), new Rect(Bounds.Size));
         var opacity = Math.Max(Backdrops[Backdrop], Docked ? DockedBackdrop : Hovered ? HoverBackdrop : 0);
         if (opacity > 0) Look.DrawPanel(context, new Rect(Bounds.Size).Deflate(2), opacity, Hovered);
-        if (Hovered || Status != CaptionService.Listening) DrawStatus(context);
+        if (Hovered || Notice.Length > 0 || Status != CaptionService.Listening) DrawStatus(context);
         DrawCaptions(context);
     }
 
     private void DrawStatus(DrawingContext context)
     {
-        var dot = Status == CaptionService.Listening ? Look.Partial : Look.Accent;
+        var working = Status == CaptionService.Listening;
+        var dot = working && Notice.Length == 0 ? Look.Partial : Look.Accent;
+        var text = Notice.Length == 0 ? Status : working ? Notice : $"{Notice}   {Status}";
         context.DrawEllipse(new SolidColorBrush(dot), new Pen(new SolidColorBrush(Look.Outline), 2), new Point(30, 22), 6, 6);
-        DrawOutlined(context, Layout(Status, 18, Look.Font), new Point(44, 11), Look.Text, Look.Outline, 3);
+        DrawOutlined(context, Layout(text, 18, Look.Font), new Point(44, 11), Look.Text, Look.Outline, 3);
     }
 
     private void DrawCaptions(DrawingContext context)

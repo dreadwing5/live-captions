@@ -27,6 +27,7 @@ public sealed class CaptionClient(string host, int port, string code)
         onReady();
 
         using var ended = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        (TimeSpan Start, TimeSpan End)? times = null;
         var sending = SendAudioAsync(messages, audio, ended);
         try
         {
@@ -43,7 +44,14 @@ public sealed class CaptionClient(string host, int port, string code)
                     throw;
                 }
                 if (message.Kind == MessageKind.End) break;
-                yield return new Caption(Encoding.UTF8.GetString(message.Body), message.Kind == MessageKind.Final);
+                var text = Encoding.UTF8.GetString(message.Body);
+                if (message.Kind == MessageKind.Times) times = ReadTimes(text);
+                else if (message.Kind == MessageKind.Final)
+                {
+                    yield return new Caption(text, true) { Start = times?.Start, End = times?.End };
+                    times = null;
+                }
+                else if (message.Kind == MessageKind.Partial) yield return new Caption(text, false);
             }
         }
         finally
@@ -52,6 +60,11 @@ public sealed class CaptionClient(string host, int port, string code)
             await ((Task)sending).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         }
     }
+
+    private static (TimeSpan, TimeSpan)? ReadTimes(string text) =>
+        text.Split(' ') is [var start, var end] && long.TryParse(start, out var from) && long.TryParse(end, out var to)
+            ? (TimeSpan.FromTicks(from), TimeSpan.FromTicks(to))
+            : null;
 
     private static async Task SendAudioAsync(
         MessageStream messages, IAsyncEnumerable<byte[]> audio, CancellationTokenSource ended)

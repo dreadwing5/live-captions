@@ -8,7 +8,7 @@ using LiveCaptions.Speech;
 namespace LiveCaptions;
 
 /// <summary>Runs the captions, here or on another computer, and starts again after a problem.</summary>
-public sealed class CaptionService(ModelStore models, string? testFile)
+public sealed class CaptionService(ModelStore models, Recorder recorder, string? testFile)
 {
     public const string Listening = "Listening";
     private const int MaxQueuedBlocks = 300;
@@ -16,6 +16,8 @@ public sealed class CaptionService(ModelStore models, string? testFile)
 
     private CancellationTokenSource stop = new();
     private Task running = Task.CompletedTask;
+
+    public Recorder Recorder => recorder;
 
     public event Action<string>? StatusChanged;
     public event Action<Caption>? Captioned;
@@ -76,8 +78,8 @@ public sealed class CaptionService(ModelStore models, string? testFile)
         StatusChanged?.Invoke("Connecting to the other computer");
         var (host, port) = Settings.ParseAddress(settings.Address);
         var client = new CaptionClient(host, port, settings.OtherCode);
-        await foreach (var caption in client.RunAsync(Source(settings).ReadAsync(cancel), () => StatusChanged?.Invoke(Listening), cancel))
-            Captioned?.Invoke(caption);
+        await foreach (var caption in client.RunAsync(Listen(settings, cancel), () => StatusChanged?.Invoke(Listening), cancel))
+            Show(caption);
     }
 
     private async Task RunWithEngineAsync(Settings settings, CancellationToken cancel)
@@ -123,17 +125,17 @@ public sealed class CaptionService(ModelStore models, string? testFile)
     {
         var audio = Channel.CreateBounded<byte[]>(
             new BoundedChannelOptions(MaxQueuedBlocks) { FullMode = BoundedChannelFullMode.DropOldest });
-        var recording = RecordAsync(Source(settings), audio.Writer, cancel);
+        var recording = QueueAsync(Listen(settings, cancel), audio.Writer);
         StatusChanged?.Invoke(Listening);
-        await foreach (var caption in new SpeechSession(engine).RunAsync(audio.Reader, cancel)) Captioned?.Invoke(caption);
+        await foreach (var caption in new SpeechSession(engine).RunAsync(audio.Reader, cancel)) Show(caption);
         await recording;
     }
 
-    private static async Task RecordAsync(IAudioSource source, ChannelWriter<byte[]> audio, CancellationToken cancel)
+    private static async Task QueueAsync(IAsyncEnumerable<byte[]> source, ChannelWriter<byte[]> audio)
     {
         try
         {
-            await foreach (var block in source.ReadAsync(cancel)) audio.TryWrite(block);
+            await foreach (var block in source) audio.TryWrite(block);
             audio.TryComplete();
         }
         catch (Exception e)
@@ -141,6 +143,15 @@ public sealed class CaptionService(ModelStore models, string? testFile)
             audio.TryComplete(e);
         }
     }
+
+    private void Show(Caption caption)
+    {
+        recorder.Add(caption);
+        Captioned?.Invoke(caption);
+    }
+
+    private IAsyncEnumerable<byte[]> Listen(Settings settings, CancellationToken cancel) =>
+        recorder.Listen(Source(settings).ReadAsync(cancel), cancel);
 
     private IAudioSource Source(Settings settings) =>
         testFile is not null ? new WavFileSource(testFile) : settings.Sound switch

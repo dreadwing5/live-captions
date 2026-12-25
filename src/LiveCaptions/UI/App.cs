@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -40,7 +41,7 @@ internal sealed class App(CaptionService service, string folder) : Application
         desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
         var icon = new WindowIcon(AssetLoader.Open(new Uri("avares://LiveCaptions/Assets/icon.ico")));
         CaptionWindow window = null!;
-        window = new CaptionWindow(settings, () => OpenSettings(window, icon)) { Icon = icon };
+        window = new CaptionWindow(settings, service.Recorder, () => OpenSettings(window, icon)) { Icon = icon };
         desktop.MainWindow = window;
         AddTray(window, icon, desktop);
 
@@ -83,6 +84,15 @@ internal sealed class App(CaptionService service, string folder) : Application
         var recordings = new NativeMenuItem("Show in recordings") { ToggleType = MenuItemToggleType.CheckBox };
         recordings.Click += (_, _) => window.SetInRecordings(!window.InRecordings);
         window.RecordingsChanged += () => recordings.IsChecked = window.InRecordings;
+        var record = new NativeMenuItem("Record") { ToggleType = MenuItemToggleType.CheckBox };
+        record.Click += (_, _) => window.StartOrStopRecording();
+        window.RecordingChanged += () => record.IsChecked = service.Recorder.IsRecording;
+        var files = new NativeMenuItem("Open recordings");
+        files.Click += (_, _) =>
+        {
+            Directory.CreateDirectory(service.Recorder.Folder);
+            Process.Start(new ProcessStartInfo(service.Recorder.Folder) { UseShellExecute = true })?.Dispose();
+        };
         var show = new NativeMenuItem("Show captions (Ctrl+Alt+F10)") { ToggleType = MenuItemToggleType.CheckBox, IsChecked = true };
         show.Click += (_, _) => window.ShowOrHide();
         window.VisibilityChanged += () => show.IsChecked = window.IsVisible;
@@ -96,7 +106,7 @@ internal sealed class App(CaptionService service, string folder) : Application
         {
             Icon = icon,
             ToolTipText = "Live Captions",
-            Menu = new NativeMenu { Items = { show, recordings, clicks, open, new NativeMenuItemSeparator(), quit } },
+            Menu = new NativeMenu { Items = { record, files, new NativeMenuItemSeparator(), show, recordings, clicks, open, new NativeMenuItemSeparator(), quit } },
         }]);
         desktop.Exit += (_, _) => TrayIcon.SetIcons(this, null);
     }

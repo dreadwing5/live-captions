@@ -18,6 +18,7 @@ public sealed class SpeechSession(ISpeechEngine engine)
     {
         var buffer = new List<float>();
         var fresh = 0;
+        var removed = 0L;
         var shown = "";
         var open = true;
         var behind = false;
@@ -39,7 +40,9 @@ public sealed class SpeechSession(ISpeechEngine engine)
             var spans = heard.Length == 0 ? [] : engine.FindSpeech(heard);
             if (spans.Count == 0)
             {
-                buffer.RemoveRange(0, open ? Math.Max(0, heard.Length - (int)(KeepBeforeSpeechSeconds * Second)) : heard.Length);
+                var silence = open ? Math.Max(0, heard.Length - (int)(KeepBeforeSpeechSeconds * Second)) : heard.Length;
+                buffer.RemoveRange(0, silence);
+                removed += silence;
                 if (shown.Length > 0) yield return new Caption(shown = "", false);
                 continue;
             }
@@ -54,9 +57,10 @@ public sealed class SpeechSession(ISpeechEngine engine)
             {
                 var text = await engine.TranscribeAsync(heard[start..end], true, cancel);
                 if (InventedLines.Match(text)) text = "";
-                if (text.Length > 0) yield return new Caption(text, true);
+                if (text.Length > 0) yield return new Caption(text, true) { Start = At(removed + start), End = At(removed + end) };
                 else if (shown.Length > 0) yield return new Caption("", false);
                 buffer.RemoveRange(0, end);
+                removed += end;
                 shown = "";
                 behind = buffer.Count > PhraseEndSilenceSeconds * Second;
             }
@@ -68,4 +72,6 @@ public sealed class SpeechSession(ISpeechEngine engine)
             }
         }
     }
+
+    private static TimeSpan At(long sample) => TimeSpan.FromSeconds((double)sample / Second);
 }
