@@ -14,7 +14,7 @@ Space is the default theme, with Space Kickers as its reference. Reuse it, don't
 ## Working agreements
 
 - The app must run on any Windows PC by itself. Nothing in it may depend on SSH or on one particular computer.
-- Never save or upload audio or captions without the owner asking.
+- Save audio or captions only while Record is on, and show that it is on. Never upload them without the owner asking.
 - Keep the window hidden from recordings by default.
 - Commit atomically and only when asked. Never print the owner's personal details.
 - Never merge into `main` or push to it without the owner's approval of that change.

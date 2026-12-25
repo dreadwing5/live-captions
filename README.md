@@ -13,6 +13,7 @@ Run `LiveCaptions.exe` and wait for "Listening". Nothing needs installing. The f
 - **Move or resize:** drag anywhere, or drag an edge.
 - **Controls:** hover to show text size, background, visibility in recordings, settings and close.
 - **Recordings:** the window is hidden from OBS and other screen capture until you click the eye.
+- **Record:** the round button saves the audio and a transcript with times. Press it again to stop. The time stays on screen while it records.
 - **Show or hide:** Ctrl+Alt+F10, or "Show captions" in the tray menu. It keeps listening while hidden.
 - **Clicks:** "Let clicks pass through" in the tray menu makes the window ignore the mouse. Turn it off from the same menu.
 
@@ -41,6 +42,18 @@ Blue text is still being worked out. White text is final.
 ![The Space, Dark and Light themes](docs/themes.png)
 
 **Names to get right** is a list of words it would otherwise mishear.
+
+## Recordings
+
+Each recording gets its own folder in `Documents\Live Captions`. "Open recordings" in the tray menu goes there.
+
+| File | What is in it |
+|---|---|
+| `audio.wav` | What the app heard: the mic, computer sound or both. About 115 MB an hour |
+| `transcript.txt` | Every caption with its time, such as `[00:01:24] So I dash through the gap` |
+| `subtitles.srt` | The same with start and end times, for video editors and players |
+
+The sound is speech quality (16 kHz mono), so use OBS for the sound of a video. If the app closes in the middle of a phrase, that phrase is in the audio but not the transcript.
 
 ## Use another computer
 
@@ -77,12 +90,12 @@ mic -> SpeechSession (cuts phrases) -> WhisperEngine (graphics card, or processo
 mic -> CaptionClient -> encrypted connection -> CaptionServer -> the same two steps -> CaptionWindow
 ```
 
-Audio and captions are never saved.
+Audio and captions are saved only while Record is on, and only on this PC.
 
 | Path in `src/LiveCaptions` | What is there |
 |---|---|
 | `CaptionService.cs` | Runs captions here or remotely, and retries after a problem |
-| `Audio/` | Microphone, computer sound and test recordings |
+| `Audio/` | Microphone, computer sound, test recordings, and saving a recording |
 | `Speech/` | Speech detection, phrase cutting, Whisper and model downloads |
 | `Remote/` | Pairing, encryption, client and server |
 | `UI/` | Windows, controls, colours and font |
