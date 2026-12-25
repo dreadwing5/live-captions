@@ -48,7 +48,7 @@ What the captions built into Windows 11 offer, next to this app. The Windows col
 ## Not compared
 
 - **Accuracy and delay.** Nobody has run both on the same recording yet.
-- **Names to get right.** In a test on 121 phrases, the list made this app's Best model agree less with a larger Whisper model, and it added names nobody said. Leaving it empty is better for now.
+- **Names to get right.** On 36 phrases checked by ear, the list made no clear difference: 12% of words wrong with it, 11% without. Among 121 phrases it added names nobody said to 3 unclear ones.
 
 ## Could be added here
 
