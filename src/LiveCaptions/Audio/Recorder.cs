@@ -8,7 +8,7 @@ namespace LiveCaptions.Audio;
 /// <summary>
 /// Saves what the app hears and the captions with their times, only between <see cref="Start"/> and <see cref="Stop"/>.
 /// </summary>
-public sealed class Recorder(string folder)
+public sealed class Recorder(string defaultFolder)
 {
     private const int BytesPerSecond = AudioFormat.SampleRate * 2;
     private const int BlocksBetweenSaves = 50;
@@ -19,7 +19,17 @@ public sealed class Recorder(string folder)
     private long recordedBytes, streamBytes, streamStartInFile;
     private int lines, unsavedBlocks;
 
-    public string Folder => folder;
+    public string DefaultFolder { get; } = defaultFolder;
+
+    /// <summary>Where the next recording goes.</summary>
+    public string Folder { get; private set; } = defaultFolder;
+
+    /// <param name="chosen">Empty means the default folder.</param>
+    public void SaveIn(string chosen)
+    {
+        lock (turn) Folder = chosen.Length == 0 ? DefaultFolder : chosen;
+    }
+
     public bool IsRecording { get { lock (turn) return audio is not null; } }
     public TimeSpan Length { get { lock (turn) return ToTime(recordedBytes); } }
 
@@ -33,8 +43,8 @@ public sealed class Recorder(string folder)
         {
             if (audio is not null) return path;
             var name = DateTime.Now.ToString("yyyy-MM-dd HH-mm-ss", CultureInfo.InvariantCulture);
-            path = Path.Combine(folder, name);
-            for (var copy = 2; Directory.Exists(path); copy++) path = Path.Combine(folder, $"{name} ({copy})");
+            path = Path.Combine(Folder, name);
+            for (var copy = 2; Directory.Exists(path); copy++) path = Path.Combine(Folder, $"{name} ({copy})");
             Directory.CreateDirectory(path);
             audio = new WaveFileWriter(Path.Combine(path, "audio.wav"), new WaveFormat(AudioFormat.SampleRate, 16, 1));
             (recordedBytes, lines, unsavedBlocks, streamStartInFile) = (0, 0, 0, -streamBytes);
@@ -43,13 +53,15 @@ public sealed class Recorder(string folder)
     }
 
     /// <summary>Ends the audio. The caption for the last words may still arrive and is added to the transcript.</summary>
-    public void Stop()
+    /// <returns>The folder it was saved in.</returns>
+    public string Stop()
     {
         lock (turn)
         {
             var ending = audio;
             audio = null;
             ending?.Dispose();
+            return path;
         }
     }
 

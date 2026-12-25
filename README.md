@@ -15,7 +15,7 @@ Run `LiveCaptions.exe` and wait for "Listening". The frame stays visible until t
 - **Move or resize:** drag anywhere, or drag an edge.
 - **Controls:** hover to show text size, background, visibility in recordings, settings and close.
 - **Recordings:** the window is hidden from OBS and other screen capture until you click the eye.
-- **Record:** the round button saves the audio and a transcript with times. Press it again to stop. The time stays on screen while it records.
+- **Record:** the round button saves the audio and a transcript with times. Press it again to stop, then click the path it shows to open the folder. The time stays on screen while it records.
 - **Show or hide:** Ctrl+Alt+F10, or "Show captions" in the tray menu. It keeps listening while hidden.
 - **Clicks:** "Let clicks pass through" in the tray menu makes the window ignore the mouse. Turn it off from the same menu.
 
@@ -49,7 +49,7 @@ Blue text is still being worked out. White text is final.
 
 ## Recordings
 
-Each recording gets its own folder in `Documents\Live Captions`. "Open recordings" in the tray menu goes there.
+Each recording gets its own folder in `Documents\Live Captions`, or in the folder set under "Save recordings in" in Settings. "Open recordings" in the tray menu goes there.
 
 | File | What is in it |
 |---|---|

@@ -32,6 +32,20 @@ public sealed class RecorderTests : IDisposable
     }
 
     [Fact]
+    public void Goes_to_the_chosen_folder_and_back_to_the_usual_one()
+    {
+        var chosen = Path.Combine(folder, "chosen");
+        recorder.SaveIn(chosen);
+        var path = recorder.Start();
+        recorder.SaveIn("");
+        Assert.Equal(path, recorder.Stop());
+        Assert.Equal(chosen, Path.GetDirectoryName(path));
+        Assert.True(File.Exists(Path.Combine(path, "audio.wav")));
+        recorder.Start();
+        Assert.Equal(folder, Path.GetDirectoryName(recorder.Stop()));
+    }
+
+    [Fact]
     public async Task Times_match_the_audio_file_after_a_late_start_and_a_reconnect()
     {
         var blocks = Channel.CreateUnbounded<byte[]>();
