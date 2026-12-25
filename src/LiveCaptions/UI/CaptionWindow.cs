@@ -39,6 +39,8 @@ internal sealed class CaptionWindow : Window
                 new IconButton(Glyph.Close, "Close", Close),
             },
         };
+        // NOTE: Coloured font smoothing leaves dark fringes on a see-through window.
+        TextOptions.SetTextRenderingMode(controls, TextRenderingMode.Antialias);
         Content = new Panel { Children = { view, controls } };
         view.Backdrop = Math.Clamp(settings.Backdrop, 0, CaptionView.Backdrops.Length - 1);
         view.TextSize = Math.Clamp(settings.TextSize, 0, CaptionView.TextSizes.Length - 1);
