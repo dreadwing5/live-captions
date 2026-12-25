@@ -48,11 +48,18 @@ public static class Program
             e.Cancel = true;
             stop.Cancel();
         };
+        // NOTE: Windows leaves programs running after an SSH session drops. Closed input is the only sign of it.
+        if (args.Contains("--stop-with-input"))
+            _ = Task.Run(async () =>
+            {
+                await Console.OpenStandardInput().CopyToAsync(Stream.Null);
+                await stop.CancelAsync();
+            });
         service.StatusChanged += Console.WriteLine;
         try
         {
             using var engine = await service.LoadEngineAsync(settings, stop.Token);
-            using var server = new CaptionServer(engine, settings.ShareCode);
+            var server = new CaptionServer(engine, settings.ShareCode);
             var address = args.Contains("--lan") ? IPAddress.Any : IPAddress.Loopback;
             await server.RunAsync(address, CaptionServer.DefaultPort,
                 port => Console.WriteLine($"Ready on port {port}. Pairing code: {settings.ShareCode}"), stop.Token);

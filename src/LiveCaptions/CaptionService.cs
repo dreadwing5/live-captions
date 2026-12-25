@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Sockets;
-using System.Security.Authentication;
 using System.Threading.Channels;
 using LiveCaptions.Audio;
 using LiveCaptions.Remote;
@@ -65,7 +64,7 @@ public sealed class CaptionService(ModelStore models, string? testFile)
         HttpRequestException => "The speech model could not be downloaded",
         InvalidDataException => e.Message.TrimEnd('.'),
         SocketException { SocketErrorCode: SocketError.AddressAlreadyInUse } => "Sharing is already running on this computer",
-        SocketException or AuthenticationException or OperationCanceledException or EndOfStreamException
+        SocketException or OperationCanceledException or EndOfStreamException
             => "The other computer cannot be reached",
         NAudio.MmException => "The microphone is not available",
         IOException => "The connection or microphone stopped",
@@ -85,7 +84,7 @@ public sealed class CaptionService(ModelStore models, string? testFile)
     {
         using var engine = await LoadEngineAsync(settings, cancel);
         using var together = CancellationTokenSource.CreateLinkedTokenSource(cancel);
-        using var server = settings.Share ? new CaptionServer(engine, settings.ShareCode) : null;
+        var server = settings.Share ? new CaptionServer(engine, settings.ShareCode) : null;
         var sharing = server?.RunAsync(IPAddress.Any, CaptionServer.DefaultPort, _ => { }, together.Token);
         var captions = settings.UseOtherComputer
             ? RunRemoteAsync(settings, together.Token)

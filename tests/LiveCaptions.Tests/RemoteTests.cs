@@ -87,16 +87,68 @@ public sealed class RemoteTests : IDisposable
     }
 
     [Fact]
-    public void A_proof_does_not_work_with_another_certificate()
+    public async Task Changed_or_replayed_messages_are_refused()
     {
-        var (key, nonce) = (Pairing.Key(Code), new byte[Pairing.NonceBytes]);
-        Assert.False(Pairing.Same(Pairing.Proof(key, "client", [1], nonce, nonce), Pairing.Proof(key, "client", [2], nonce, nonce)));
-        Assert.False(Pairing.Same(Pairing.Proof(key, "client", [1], nonce, nonce), Pairing.Proof(key, "server", [1], nonce, nonce)));
+        var (a, b, wire) = await Connect();
+        await a.SendAsync("one"u8.ToArray(), stop.Token);
+        var captured = wire.LastWrite;
+        Assert.Equal("one"u8.ToArray(), await b.ReceiveAsync(stop.Token));
+        await wire.WriteAsync(captured, stop.Token);
+        await Assert.ThrowsAnyAsync<System.Security.Cryptography.CryptographicException>(() => b.ReceiveAsync(stop.Token));
+
+        (a, b, wire) = await Connect();
+        wire.Tamper = true;
+        await a.SendAsync("two"u8.ToArray(), stop.Token);
+        await Assert.ThrowsAnyAsync<System.Security.Cryptography.CryptographicException>(() => b.ReceiveAsync(stop.Token));
     }
 
-    public void Dispose()
+    [Fact]
+    public async Task Nothing_readable_is_sent()
     {
-        stop.Cancel();
-        server.Dispose();
+        var (a, _, wire) = await Connect();
+        await a.SendAsync("the secret words"u8.ToArray(), stop.Token);
+        Assert.Equal(-1, wire.LastWrite.AsSpan().IndexOf("secret"u8));
     }
+
+    private async Task<(SecureChannel A, SecureChannel B, Wire Wire)> Connect()
+    {
+        using var listener = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var client = new System.Net.Sockets.TcpClient();
+        await client.ConnectAsync((IPEndPoint)listener.LocalEndpoint, stop.Token);
+        var accepted = await listener.AcceptTcpClientAsync(stop.Token);
+        var wire = new Wire(client.GetStream());
+        var key = Pairing.Key(Code);
+        var opened = await Task.WhenAll(
+            SecureChannel.OpenAsync(wire, key, false, stop.Token),
+            SecureChannel.OpenAsync(accepted.GetStream(), key, true, stop.Token));
+        return (opened[0], opened[1], wire);
+    }
+
+    /// <summary>A connection that remembers what was sent and can change it on the way.</summary>
+    private sealed class Wire(Stream inner) : Stream
+    {
+        public byte[] LastWrite { get; private set; } = [];
+        public bool Tamper { get; set; }
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => true;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override void Flush() => inner.Flush();
+        public override int Read(byte[] buffer, int offset, int count) => inner.Read(buffer, offset, count);
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancel = default) => inner.ReadAsync(buffer, cancel);
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => inner.Write(buffer, offset, count);
+        public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancel = default)
+        {
+            LastWrite = buffer.ToArray();
+            var bytes = buffer.ToArray();
+            if (Tamper) bytes[^1] ^= 1;
+            return inner.WriteAsync(bytes, cancel);
+        }
+    }
+
+    public void Dispose() => stop.Cancel();
 }
