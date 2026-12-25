@@ -1,0 +1,148 @@
+using System.Net;
+using System.Net.Sockets;
+using System.Security.Authentication;
+using System.Threading.Channels;
+using LiveCaptions.Audio;
+using LiveCaptions.Remote;
+using LiveCaptions.Speech;
+
+namespace LiveCaptions;
+
+/// <summary>Runs the captions, here or on another computer, and starts again after a problem.</summary>
+public sealed class CaptionService(ModelStore models, string? testFile)
+{
+    public const string Listening = "Listening";
+    private const int MaxQueuedBlocks = 300;
+    private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(3);
+
+    private CancellationTokenSource stop = new();
+    private Task running = Task.CompletedTask;
+
+    public event Action<string>? StatusChanged;
+    public event Action<Caption>? Captioned;
+    public event Action? TestFileEnded;
+
+    public async Task RestartAsync(Settings settings)
+    {
+        await StopAsync();
+        stop = new CancellationTokenSource();
+        var cancel = stop.Token;
+        running = Task.Run(() => RunAsync(settings, cancel), CancellationToken.None);
+    }
+
+    public async Task StopAsync()
+    {
+        await stop.CancelAsync();
+        await running;
+    }
+
+    private async Task RunAsync(Settings settings, CancellationToken cancel)
+    {
+        while (!cancel.IsCancellationRequested)
+        {
+            try
+            {
+                if (settings is { UseOtherComputer: true, Share: false }) await RunRemoteAsync(settings, cancel);
+                else await RunWithEngineAsync(settings, cancel);
+                TestFileEnded?.Invoke();
+                return;
+            }
+            catch (Exception) when (cancel.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception e)
+            {
+                StatusChanged?.Invoke($"{Explain(e)}, retrying");
+                await Task.Delay(RetryDelay, cancel).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            }
+        }
+    }
+
+    private static string Explain(Exception e) => e switch
+    {
+        WrongCodeException or ServerBusyException => e.Message,
+        HttpRequestException => "The speech model could not be downloaded",
+        InvalidDataException => e.Message.TrimEnd('.'),
+        SocketException { SocketErrorCode: SocketError.AddressAlreadyInUse } => "Sharing is already running on this computer",
+        SocketException or AuthenticationException or OperationCanceledException or EndOfStreamException
+            => "The other computer cannot be reached",
+        NAudio.MmException => "The microphone is not available",
+        IOException => "The connection or microphone stopped",
+        _ => "Something went wrong",
+    };
+
+    private async Task RunRemoteAsync(Settings settings, CancellationToken cancel)
+    {
+        StatusChanged?.Invoke("Connecting to the other computer");
+        var (host, port) = Settings.ParseAddress(settings.Address);
+        var client = new CaptionClient(host, port, settings.OtherCode);
+        await foreach (var caption in client.RunAsync(Source(settings).ReadAsync(cancel), () => StatusChanged?.Invoke(Listening), cancel))
+            Captioned?.Invoke(caption);
+    }
+
+    private async Task RunWithEngineAsync(Settings settings, CancellationToken cancel)
+    {
+        using var engine = await LoadEngineAsync(settings, cancel);
+        using var together = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        using var server = settings.Share ? new CaptionServer(engine, settings.ShareCode) : null;
+        var sharing = server?.RunAsync(IPAddress.Any, CaptionServer.DefaultPort, _ => { }, together.Token);
+        var captions = settings.UseOtherComputer
+            ? RunRemoteAsync(settings, together.Token)
+            : RunLocalAsync(settings, engine, together.Token);
+        try
+        {
+            await await (sharing is null ? Task.WhenAny(captions) : Task.WhenAny(captions, sharing));
+        }
+        finally
+        {
+            await together.CancelAsync();
+            await captions.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            if (sharing is not null) await sharing.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        }
+    }
+
+    public async Task<WhisperEngine> LoadEngineAsync(Settings settings, CancellationToken cancel)
+    {
+        var path = await models.GetAsync(SpeechModel.For(settings.Quality),
+            percent => StatusChanged?.Invoke($"Downloading the speech model, {percent}%"), cancel);
+        StatusChanged?.Invoke("Getting ready");
+        var engine = new WhisperEngine(path, settings.Words);
+        try
+        {
+            await engine.WarmUpAsync(cancel);
+            return engine;
+        }
+        catch
+        {
+            engine.Dispose();
+            throw;
+        }
+    }
+
+    private async Task RunLocalAsync(Settings settings, ISpeechEngine engine, CancellationToken cancel)
+    {
+        var audio = Channel.CreateBounded<byte[]>(
+            new BoundedChannelOptions(MaxQueuedBlocks) { FullMode = BoundedChannelFullMode.DropOldest });
+        var recording = RecordAsync(Source(settings), audio.Writer, cancel);
+        StatusChanged?.Invoke(Listening);
+        await foreach (var caption in new SpeechSession(engine).RunAsync(audio.Reader, cancel)) Captioned?.Invoke(caption);
+        await recording;
+    }
+
+    private static async Task RecordAsync(IAudioSource source, ChannelWriter<byte[]> audio, CancellationToken cancel)
+    {
+        try
+        {
+            await foreach (var block in source.ReadAsync(cancel)) audio.TryWrite(block);
+            audio.TryComplete();
+        }
+        catch (Exception e)
+        {
+            audio.TryComplete(e);
+        }
+    }
+
+    private IAudioSource Source(Settings settings) =>
+        testFile is null ? new MicrophoneSource(settings.Microphone) : new WavFileSource(testFile);
+}
