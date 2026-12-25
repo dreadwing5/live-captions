@@ -7,6 +7,12 @@ namespace LiveCaptions;
 
 public enum ThemeName { Space, Dark, Light }
 
+public enum Sound { Microphone, Computer, Both }
+
+public enum Placement { Floating, Top, Bottom }
+
+public enum CaptionColour { Theme, White, Yellow, Green, Cyan, Black }
+
 /// <summary>What the user chose, kept in one small file.</summary>
 public sealed record Settings
 {
@@ -17,6 +23,7 @@ public sealed record Settings
     };
 
     public string Microphone { get; init; } = "";
+    public Sound Sound { get; init; }
     public Quality Quality { get; init; } = Quality.Balanced;
     public string Words { get; init; } = "Claude, OBS, Unity, GitHub";
     public bool UseOtherComputer { get; init; }
@@ -25,10 +32,22 @@ public sealed record Settings
     public bool Share { get; init; }
     public string ShareCode { get; init; } = Pairing.NewCode();
     public ThemeName Theme { get; init; }
+    public Placement Placement { get; init; }
+
+    /// <summary>An installed font. Empty means the app's own.</summary>
+    public string CaptionFont { get; init; } = "";
+    public CaptionColour CaptionColour { get; init; }
     public int Backdrop { get; init; }
     public int TextSize { get; init; } = 2;
     public bool InRecordings { get; init; }
     public int[] Window { get; init; } = [];
+
+    /// <summary>True when only the look differs, so the captions can keep running.</summary>
+    public bool ListensLike(Settings other) => this == other with
+    {
+        Theme = Theme, Placement = Placement, CaptionFont = CaptionFont, CaptionColour = CaptionColour,
+        Backdrop = Backdrop, TextSize = TextSize, InRecordings = InRecordings, Window = Window,
+    };
 
     public static Settings Load(string folder)
     {

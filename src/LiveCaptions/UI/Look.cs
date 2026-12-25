@@ -45,6 +45,22 @@ internal static class Look
         _ => Space,
     };
 
+    /// <summary>The colours for captions: the theme's, or a chosen colour with an edge it stands out from.</summary>
+    public static (Color Text, Color Muted, Color Partial, Color Outline) Captions(CaptionColour colour)
+    {
+        if (colour == CaptionColour.Theme) return (Text, Muted, Partial, Outline);
+        var rest = colour == CaptionColour.Black ? Light : Dark;
+        var text = colour switch
+        {
+            CaptionColour.White => Colors.White,
+            CaptionColour.Yellow => Color.Parse("#ffe14d"),
+            CaptionColour.Green => Color.Parse("#6dff8a"),
+            CaptionColour.Cyan => Color.Parse("#5ef0ff"),
+            _ => Colors.Black,
+        };
+        return (text, Color.Parse(rest.Muted), Color.Parse(rest.Partial), Color.Parse(rest.Outline));
+    }
+
     public static void DrawPanel(DrawingContext context, Rect r, double opacity, bool framed)
     {
         const double cut = 16, bracket = 34;

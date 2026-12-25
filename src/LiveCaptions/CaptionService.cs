@@ -143,5 +143,10 @@ public sealed class CaptionService(ModelStore models, string? testFile)
     }
 
     private IAudioSource Source(Settings settings) =>
-        testFile is null ? new MicrophoneSource(settings.Microphone) : new WavFileSource(testFile);
+        testFile is not null ? new WavFileSource(testFile) : settings.Sound switch
+        {
+            Sound.Computer => new ComputerSoundSource(new SilenceSource()),
+            Sound.Both => new ComputerSoundSource(new MicrophoneSource(settings.Microphone)),
+            _ => new MicrophoneSource(settings.Microphone),
+        };
 }

@@ -18,4 +18,12 @@ public class SettingsTests
             Directory.Delete(folder, true);
         }
     }
+
+    [Fact]
+    public void Only_changes_to_the_look_keep_captions_running()
+    {
+        var before = new Settings();
+        Assert.True((before with { Placement = Placement.Top, CaptionColour = CaptionColour.Yellow }).ListensLike(before));
+        Assert.False((before with { Sound = Sound.Both }).ListensLike(before));
+    }
 }

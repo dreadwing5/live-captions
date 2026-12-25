@@ -14,12 +14,17 @@ namespace LiveCaptions.UI;
 
 internal sealed class SettingsWindow : Window
 {
+    private const string AppFont = "Rajdhani (built in)";
     private const string DefaultMicrophone = "Windows default";
     private readonly ComboBox microphone = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
     private readonly RadioButton here = new() { Content = "This computer", GroupName = "where" };
     private readonly RadioButton there = new() { Content = "Another computer", GroupName = "where" };
     private readonly ComboBox quality = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
     private readonly ComboBox theme = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
+    private readonly ComboBox sound = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
+    private readonly ComboBox place = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
+    private readonly ComboBox font = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
+    private readonly ComboBox colour = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
     private readonly TextBox words = new();
     private readonly TextBox address = new() { PlaceholderText = "Address, such as 192.168.1.20" };
     private readonly TextBox code = new() { PlaceholderText = "Pairing code shown on that computer" };
@@ -29,7 +34,7 @@ internal sealed class SettingsWindow : Window
     public SettingsWindow(Settings settings, Action<Settings> save)
     {
         Title = "Live Captions settings";
-        Width = 460;
+        Width = 560;
         SizeToContent = SizeToContent.Height;
         WindowDecorations = WindowDecorations.None;
         TransparencyLevelHint = [WindowTransparencyLevel.Transparent];
@@ -44,6 +49,17 @@ internal sealed class SettingsWindow : Window
         quality.SelectedIndex = (int)settings.Quality;
         theme.ItemsSource = Enum.GetValues<ThemeName>();
         theme.SelectedItem = settings.Theme;
+        sound.ItemsSource = new[] { "Microphone", "Computer sound", "Both" };
+        sound.SelectedIndex = (int)settings.Sound;
+        place.ItemsSource = new[] { "Floating", "Top of screen", "Bottom of screen" };
+        place.SelectedIndex = (int)settings.Placement;
+        var fonts = FontManager.Current.SystemFonts.Select(f => f.Name).Distinct().Order().ToList();
+        font.ItemsSource = fonts.Prepend(AppFont).ToList();
+        font.SelectedIndex = 1 + fonts.IndexOf(settings.CaptionFont);
+        colour.ItemsSource = new[] { "Same as theme", "White", "Yellow", "Green", "Cyan", "Black" };
+        colour.SelectedIndex = (int)settings.CaptionColour;
+        sound.SelectionChanged += (_, _) => microphone.IsEnabled = sound.SelectedIndex != (int)Sound.Computer;
+        microphone.IsEnabled = settings.Sound != Sound.Computer;
         words.Text = settings.Words;
         (here.IsChecked, there.IsChecked) = (!settings.UseOtherComputer, settings.UseOtherComputer);
         (address.Text, code.Text, share.IsChecked) = (settings.Address, settings.OtherCode, settings.Share);
@@ -82,6 +98,10 @@ internal sealed class SettingsWindow : Window
                 Microphone = microphone.SelectedIndex > 0 ? (string)microphone.SelectedItem! : "",
                 Quality = (Quality)quality.SelectedIndex,
                 Theme = (ThemeName)theme.SelectedItem!,
+                Sound = (Sound)sound.SelectedIndex,
+                Placement = (Placement)place.SelectedIndex,
+                CaptionFont = font.SelectedIndex > 0 ? (string)font.SelectedItem! : "",
+                CaptionColour = (CaptionColour)colour.SelectedIndex,
                 Words = words.Text?.Trim() ?? "",
                 UseOtherComputer = there.IsChecked == true,
                 Address = address.Text?.Trim() ?? "",
@@ -104,9 +124,10 @@ internal sealed class SettingsWindow : Window
                 Spacing = 14,
                 Children =
                 {
-                    header, Row("Microphone", microphone),
+                    header, Pair(Row("Listen to", sound), Row("Microphone", microphone)),
                     Row("Transcribe on", new StackPanel { Orientation = Orientation.Horizontal, Spacing = 20, Children = { here, there } }),
-                    remote, local, names, Row("Theme", theme), share, shareDetails, accept,
+                    remote, local, names, Pair(Row("Theme", theme), Row("Position", place)),
+                    Pair(Row("Caption font", font), Row("Caption colour", colour)), share, shareDetails, accept,
                 },
             },
         };
@@ -116,6 +137,12 @@ internal sealed class SettingsWindow : Window
     {
         DockPanel.SetDock(control, Dock.Right);
         return control;
+    }
+
+    private static Grid Pair(Control left, Control right)
+    {
+        Grid.SetColumn(right, 1);
+        return new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), ColumnSpacing = 16, Children = { left, right } };
     }
 
     private static StackPanel Row(string label, Control control) => new()

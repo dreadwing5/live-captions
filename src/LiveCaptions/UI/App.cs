@@ -66,12 +66,13 @@ internal sealed class App(CaptionService service, string folder) : Application
         }
         settingsWindow = new SettingsWindow(settings, changed =>
         {
-            var onlyTheme = changed with { Theme = settings.Theme } == settings;
+            var sameListening = changed.ListensLike(settings);
             settings = changed;
             settings.Save(folder);
             UseTheme();
-            window.Redraw();
-            if (!onlyTheme) _ = service.RestartAsync(settings);
+            window.UseStyle(settings);
+            window.MoveTo(settings.Placement);
+            if (!sameListening) _ = service.RestartAsync(settings);
         }) { Icon = icon };
         settingsWindow.Closed += (_, _) => settingsWindow = null;
         settingsWindow.Show();
@@ -82,6 +83,9 @@ internal sealed class App(CaptionService service, string folder) : Application
         var recordings = new NativeMenuItem("Show in recordings") { ToggleType = MenuItemToggleType.CheckBox };
         recordings.Click += (_, _) => window.SetInRecordings(!window.InRecordings);
         window.RecordingsChanged += () => recordings.IsChecked = window.InRecordings;
+        var show = new NativeMenuItem("Show captions (Ctrl+Alt+F10)") { ToggleType = MenuItemToggleType.CheckBox, IsChecked = true };
+        show.Click += (_, _) => window.ShowOrHide();
+        window.VisibilityChanged += () => show.IsChecked = window.IsVisible;
         var clicks = new NativeMenuItem("Let clicks pass through") { ToggleType = MenuItemToggleType.CheckBox };
         clicks.Click += (_, _) => window.SetClickThrough(clicks.IsChecked = !clicks.IsChecked);
         var open = new NativeMenuItem("Settings");
@@ -92,7 +96,7 @@ internal sealed class App(CaptionService service, string folder) : Application
         {
             Icon = icon,
             ToolTipText = "Live Captions",
-            Menu = new NativeMenu { Items = { recordings, clicks, open, new NativeMenuItemSeparator(), quit } },
+            Menu = new NativeMenu { Items = { show, recordings, clicks, open, new NativeMenuItemSeparator(), quit } },
         }]);
         desktop.Exit += (_, _) => TrayIcon.SetIcons(this, null);
     }
