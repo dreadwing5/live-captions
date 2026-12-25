@@ -9,10 +9,8 @@ namespace LiveCaptions.UI;
 /// <summary>Draws the captions from the bottom up, newest last, with an outline that stays readable on anything.</summary>
 internal sealed class CaptionView : Control
 {
-    public static readonly double[] Backdrops = [0, 0.45, 0.85];
     public static readonly double[] TextSizes = [20, 24, 28, 34, 40, 48];
     private const double HoverBackdrop = 0.55;
-    private const double DockedBackdrop = 0.92;
     private const double HeaderHeight = 40;
     private const double SideMargin = 24;
     private const double BottomMargin = 14;
@@ -23,7 +21,8 @@ internal sealed class CaptionView : Control
     private readonly List<string> lines = [];
     private string partial = "";
 
-    public int Backdrop { get; set { field = value; InvalidateVisual(); } }
+    /// <summary>In percent. The panel is kept solid enough for the controls while the mouse is over it.</summary>
+    public int Transparency { get; set { field = value; InvalidateVisual(); } }
     public int TextSize { get; set { field = value; InvalidateVisual(); } }
     public bool Docked { get; set { field = value; InvalidateVisual(); } }
     public string CaptionFont { get; set { field = value; InvalidateVisual(); } } = "";
@@ -51,7 +50,7 @@ internal sealed class CaptionView : Control
     {
         // NOTE: Something must be drawn everywhere, or the mouse falls through the see-through parts.
         context.FillRectangle(new SolidColorBrush(Colors.Black, 0.004), new Rect(Bounds.Size));
-        var opacity = Math.Max(Backdrops[Backdrop], Docked ? DockedBackdrop : Hovered ? HoverBackdrop : 0);
+        var opacity = Math.Max(1 - Transparency / 100.0, Hovered ? HoverBackdrop : 0);
         if (opacity > 0) Look.DrawPanel(context, new Rect(Bounds.Size).Deflate(2), opacity, Hovered);
         if (Hovered || Notice.Length > 0 || Status != CaptionService.Listening) DrawStatus(context);
         DrawCaptions(context);

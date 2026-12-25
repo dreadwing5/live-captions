@@ -11,6 +11,7 @@ namespace LiveCaptions.UI;
 internal sealed class CaptionWindow : Window
 {
     private const double EdgeSize = 10;
+    private static readonly int[] TransparencySteps = [100, 50, 10];
     private readonly CaptionView view = new();
     private static readonly TimeSpan SavedNoticeTime = TimeSpan.FromSeconds(5);
     private readonly IconButton eye;
@@ -48,7 +49,7 @@ internal sealed class CaptionWindow : Window
                 record,
                 new IconButton(Glyph.Smaller, "Smaller text", () => ChangeTextSize(-1)),
                 new IconButton(Glyph.Larger, "Larger text", () => ChangeTextSize(1)),
-                new IconButton(Glyph.Backdrop, "Change background", () => view.Backdrop = (view.Backdrop + 1) % CaptionView.Backdrops.Length),
+                new IconButton(Glyph.Backdrop, "Change transparency", ChangeTransparency),
                 eye,
                 new IconButton(Glyph.Settings, "Settings", openSettings),
                 new IconButton(Glyph.Close, "Close", Close),
@@ -57,7 +58,6 @@ internal sealed class CaptionWindow : Window
         // NOTE: Coloured font smoothing leaves dark fringes on a see-through window.
         TextOptions.SetTextRenderingMode(controls, TextRenderingMode.Antialias);
         Content = new Panel { Children = { view, controls } };
-        view.Backdrop = Math.Clamp(settings.Backdrop, 0, CaptionView.Backdrops.Length - 1);
         view.TextSize = Math.Clamp(settings.TextSize, 0, CaptionView.TextSizes.Length - 1);
         InRecordings = settings.InRecordings;
         Place(settings.Window);
@@ -87,7 +87,7 @@ internal sealed class CaptionWindow : Window
 
     public Settings Remember(Settings settings) => settings with
     {
-        Backdrop = view.Backdrop,
+        Transparency = view.Transparency,
         TextSize = view.TextSize,
         InRecordings = InRecordings,
         Window = placement == Placement.Floating ? Rectangle() : floating,
@@ -98,6 +98,7 @@ internal sealed class CaptionWindow : Window
     public void UseStyle(Settings settings)
     {
         view.CaptionFont = settings.CaptionFont;
+        view.Transparency = Math.Clamp(settings.Transparency, 0, 100);
         view.CaptionColour = settings.CaptionColour;
         foreach (var control in controls.Children) control.InvalidateVisual();
     }
@@ -203,6 +204,11 @@ internal sealed class CaptionWindow : Window
     }
 
     private void SetHovered(bool on) => view.Hovered = controls.IsVisible = on;
+
+    private void ChangeTransparency()
+    {
+        view.Transparency = TransparencySteps.FirstOrDefault(step => step < view.Transparency, TransparencySteps[0]);
+    }
 
     private void ChangeTextSize(int step)
     {

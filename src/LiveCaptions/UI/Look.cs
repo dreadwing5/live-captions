@@ -9,6 +9,7 @@ internal sealed record Palette(
 {
     public bool IsSpace { get; init; }
     public bool IsLight { get; init; }
+    public bool IsMaterial { get; init; }
 }
 
 /// <summary>The font, colours and shapes of the chosen theme.</summary>
@@ -24,9 +25,16 @@ internal static class Look
     private static readonly Palette Light = new(
         "#ffffff", "#16181d", "#50565f", "#0a56c2", "#ffffff", "#c3c8d0", "#0a56c2", "#ffffff") { IsLight = true };
 
+    // NOTE: These are the baseline dark colours from Google's Material Design.
+    private static readonly Palette Material = new(
+        "#1e1e1e", "#e6e6e6", "#b0b0b0", "#bb86fc", "#000000", "#3a3a3a", "#bb86fc", "#000000") { IsMaterial = true };
+
     private static Palette palette = Space;
 
-    public static readonly FontFamily Font = new("avares://LiveCaptions/Assets/Rajdhani-Medium.ttf#Rajdhani");
+    private static readonly FontFamily Rajdhani = new("avares://LiveCaptions/Assets/Rajdhani-Medium.ttf#Rajdhani");
+    private static readonly FontFamily Roboto = new("avares://Material.Styles/Fonts/Roboto#Roboto");
+
+    public static FontFamily Font => palette.IsMaterial ? Roboto : Rajdhani;
 
     public static Color Background => Color.Parse(palette.Background);
     public static Color Text => Color.Parse(palette.Text);
@@ -36,12 +44,14 @@ internal static class Look
     public static Color Accent => Color.Parse(palette.Accent);
     public static Color OnAccent => Color.Parse(palette.OnAccent);
     public static bool IsLight => palette.IsLight;
+    public static bool IsMaterial => palette.IsMaterial;
     private static Color Border => Color.Parse(palette.Border);
 
     public static void Use(ThemeName theme) => palette = theme switch
     {
         ThemeName.Dark => Dark,
         ThemeName.Light => Light,
+        ThemeName.Material => Material,
         _ => Space,
     };
 

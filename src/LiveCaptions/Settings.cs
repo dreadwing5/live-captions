@@ -5,7 +5,7 @@ using LiveCaptions.Speech;
 
 namespace LiveCaptions;
 
-public enum ThemeName { Space, Dark, Light }
+public enum ThemeName { Space, Dark, Light, Material }
 
 public enum Sound { Microphone, Computer, Both }
 
@@ -37,7 +37,9 @@ public sealed record Settings
     /// <summary>An installed font. Empty means the app's own.</summary>
     public string CaptionFont { get; init; } = "";
     public CaptionColour CaptionColour { get; init; }
-    public int Backdrop { get; init; }
+
+    /// <summary>How see-through the background is, in percent. 100 shows only the words.</summary>
+    public int Transparency { get; init; } = 100;
     public int TextSize { get; init; } = 2;
     public bool InRecordings { get; init; }
     public int[] Window { get; init; } = [];
@@ -46,7 +48,7 @@ public sealed record Settings
     public bool ListensLike(Settings other) => this == other with
     {
         Theme = Theme, Placement = Placement, CaptionFont = CaptionFont, CaptionColour = CaptionColour,
-        Backdrop = Backdrop, TextSize = TextSize, InRecordings = InRecordings, Window = Window,
+        Transparency = Transparency, TextSize = TextSize, InRecordings = InRecordings, Window = Window,
     };
 
     public static Settings Load(string folder)
