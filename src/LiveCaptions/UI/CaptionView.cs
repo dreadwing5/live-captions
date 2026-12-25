@@ -14,6 +14,7 @@ internal sealed class CaptionView : Control
     private const double HeaderHeight = 40;
     private const double SideMargin = 24;
     private const double BottomMargin = 14;
+    private const string Hint = "Captions will appear here";
     private const int KeepLines = 50;
     private const int DockedLines = 3;
     private const double LineSpacing = 1.4;
@@ -33,6 +34,9 @@ internal sealed class CaptionView : Control
     /// <summary>Tall enough for a few lines at the current text size.</summary>
     public double DockedHeight => HeaderHeight + BottomMargin + DockedLines * LineSpacing * TextSizes[TextSize];
 
+    // NOTE: A see-through window without words cannot be found, so it shows itself until the first caption.
+    private bool IsEmpty => lines.Count == 0 && partial.Length == 0;
+
     private FontFamily Font => CaptionFont.Length == 0 ? Look.Font : new FontFamily(CaptionFont);
 
     /// <summary>Shown whenever it is set, even when the mouse is away.</summary>
@@ -50,9 +54,9 @@ internal sealed class CaptionView : Control
     {
         // NOTE: Something must be drawn everywhere, or the mouse falls through the see-through parts.
         context.FillRectangle(new SolidColorBrush(Colors.Black, 0.004), new Rect(Bounds.Size));
-        var opacity = Math.Max(1 - Transparency / 100.0, Hovered ? HoverBackdrop : 0);
-        if (opacity > 0) Look.DrawPanel(context, new Rect(Bounds.Size).Deflate(2), opacity, Hovered);
-        if (Hovered || Notice.Length > 0 || Status != CaptionService.Listening) DrawStatus(context);
+        var opacity = Math.Max(1 - Transparency / 100.0, Hovered || IsEmpty ? HoverBackdrop : 0);
+        if (opacity > 0) Look.DrawPanel(context, new Rect(Bounds.Size).Deflate(2), opacity, Hovered || IsEmpty);
+        if (Hovered || IsEmpty || Notice.Length > 0 || Status != CaptionService.Listening) DrawStatus(context);
         DrawCaptions(context);
     }
 
@@ -71,6 +75,7 @@ internal sealed class CaptionView : Control
         var y = Bounds.Height - BottomMargin;
         var (current, older, unfinished, outline) = Look.Captions(CaptionColour);
         var blocks = lines.AsEnumerable().Reverse().Select((t, i) => (t, i == 0 ? current : older));
+        if (IsEmpty) blocks = [(Hint, older)];
         if (partial.Length > 0) blocks = blocks.Prepend((partial, unfinished));
         foreach (var (text, colour) in blocks)
             foreach (var line in Wrap(text, size, Font, Bounds.Width - 2 * SideMargin).Reverse())

@@ -10,7 +10,7 @@ How it compares with the captions built into Windows: [docs/windows-live-caption
 
 ## Use it
 
-Run `LiveCaptions.exe` and wait for "Listening". Nothing needs installing. The first start downloads a speech model (190 MB).
+Run `LiveCaptions.exe` and wait for "Listening". The frame stays visible until the first caption, so you can find it and move it. Nothing needs installing. The first start downloads a speech model (190 MB).
 
 - **Move or resize:** drag anywhere, or drag an edge.
 - **Controls:** hover to show text size, background, visibility in recordings, settings and close.
