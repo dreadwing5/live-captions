@@ -19,6 +19,7 @@ internal sealed class SettingsWindow : Window
     private readonly RadioButton here = new() { Content = "This computer", GroupName = "where" };
     private readonly RadioButton there = new() { Content = "Another computer", GroupName = "where" };
     private readonly ComboBox quality = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
+    private readonly ComboBox theme = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
     private readonly TextBox words = new();
     private readonly TextBox address = new() { PlaceholderText = "Address, such as 192.168.1.20" };
     private readonly TextBox code = new() { PlaceholderText = "Pairing code shown on that computer" };
@@ -41,6 +42,8 @@ internal sealed class SettingsWindow : Window
         microphone.SelectedIndex = 1 + microphones.ToList().IndexOf(settings.Microphone);
         quality.ItemsSource = Enum.GetValues<Quality>().Select(q => $"{q}  ({SpeechModel.For(q).Megabytes} MB)").ToList();
         quality.SelectedIndex = (int)settings.Quality;
+        theme.ItemsSource = Enum.GetValues<ThemeName>();
+        theme.SelectedItem = settings.Theme;
         words.Text = settings.Words;
         (here.IsChecked, there.IsChecked) = (!settings.UseOtherComputer, settings.UseOtherComputer);
         (address.Text, code.Text, share.IsChecked) = (settings.Address, settings.OtherCode, settings.Share);
@@ -69,7 +72,7 @@ internal sealed class SettingsWindow : Window
             HorizontalAlignment = HorizontalAlignment.Right,
             Content = new Plate { Child = new TextBlock
             {
-                Text = "SAVE", FontSize = 18, Foreground = new SolidColorBrush(Look.Outline), Margin = new Thickness(34, 7),
+                Text = "SAVE", FontSize = 18, Foreground = new SolidColorBrush(Look.OnAccent), Margin = new Thickness(34, 7),
             } },
         };
         accept.Click += (_, _) =>
@@ -78,6 +81,7 @@ internal sealed class SettingsWindow : Window
             {
                 Microphone = microphone.SelectedIndex > 0 ? (string)microphone.SelectedItem! : "",
                 Quality = (Quality)quality.SelectedIndex,
+                Theme = (ThemeName)theme.SelectedItem!,
                 Words = words.Text?.Trim() ?? "",
                 UseOtherComputer = there.IsChecked == true,
                 Address = address.Text?.Trim() ?? "",
@@ -102,7 +106,7 @@ internal sealed class SettingsWindow : Window
                 {
                     header, Row("Microphone", microphone),
                     Row("Transcribe on", new StackPanel { Orientation = Orientation.Horizontal, Spacing = 20, Children = { here, there } }),
-                    remote, local, names, share, shareDetails, accept,
+                    remote, local, names, Row("Theme", theme), share, shareDetails, accept,
                 },
             },
         };
@@ -133,7 +137,7 @@ internal sealed class SettingsWindow : Window
         if (e.Key == Key.Escape) Close();
     }
 
-    /// <summary>The cut-corner shape behind its content: a framed dark panel, or a flat two-tone amber button.</summary>
+    /// <summary>The shape behind its content: a framed panel, or a button.</summary>
     private sealed class Plate(bool framed = false) : Decorator
     {
         public override void Render(DrawingContext context)
@@ -144,11 +148,7 @@ internal sealed class SettingsWindow : Window
                 Look.DrawPanel(context, r, 0.97, true);
                 return;
             }
-            var shape = Look.CutCorners(r, 10);
-            context.DrawGeometry(new SolidColorBrush(Look.Amber), null, shape);
-            using (context.PushGeometryClip(shape))
-                context.FillRectangle(new SolidColorBrush(Look.Outline, 0.16), new Rect(r.X, r.Center.Y, r.Width, r.Height / 2));
-            context.DrawGeometry(null, new Pen(new SolidColorBrush(Look.Outline), 2), shape);
+            Look.DrawButton(context, r);
         }
     }
 }

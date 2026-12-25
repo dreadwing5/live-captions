@@ -3,35 +3,87 @@ using Avalonia.Media;
 
 namespace LiveCaptions.UI;
 
-/// <summary>Colours, font and shapes shared with Space Kickers (its Theme.uss).</summary>
+/// <summary>The colours of one theme. Only Space has cut corners, amber brackets and two-tone shading.</summary>
+internal sealed record Palette(
+    string Background, string Text, string Muted, string Partial, string Outline, string Border, string Accent, string OnAccent)
+{
+    public bool IsSpace { get; init; }
+    public bool IsLight { get; init; }
+}
+
+/// <summary>The font, colours and shapes of the chosen theme.</summary>
 internal static class Look
 {
-    public static readonly Color Background = Color.Parse("#0b1020");
-    public static readonly Color Amber = Color.Parse("#f2b03d");
-    public static readonly Color Blue = Color.Parse("#73abff");
-    public static readonly Color Muted = Color.Parse("#a8b8d6");
-    public static readonly Color Text = Color.Parse("#f7faff");
-    public static readonly Color Outline = Color.Parse("#050814");
-    public static readonly Color Border = Color.Parse("#4d73c7");
+    private const double Corner = 12;
+
+    // NOTE: These are Space Kickers' colours, from its Theme.uss.
+    private static readonly Palette Space = new(
+        "#0b1020", "#f7faff", "#a8b8d6", "#73abff", "#050814", "#4d73c7", "#f2b03d", "#050814") { IsSpace = true };
+    private static readonly Palette Dark = new(
+        "#1c1c1e", "#f5f5f7", "#b4b4ba", "#7ab8ff", "#000000", "#48484c", "#7ab8ff", "#0b1a2b");
+    private static readonly Palette Light = new(
+        "#ffffff", "#16181d", "#50565f", "#0a56c2", "#ffffff", "#c3c8d0", "#0a56c2", "#ffffff") { IsLight = true };
+
+    private static Palette palette = Space;
+
     public static readonly FontFamily Font = new("avares://LiveCaptions/Assets/Rajdhani-Medium.ttf#Rajdhani");
 
-    /// <summary>A rectangle with its top-left and bottom-right corners cut.</summary>
-    public static Geometry CutCorners(Rect r, double cut) => Shape(true,
-        new(r.Left + cut, r.Top), new(r.Right, r.Top), new(r.Right, r.Bottom - cut),
-        new(r.Right - cut, r.Bottom), new(r.Left, r.Bottom), new(r.Left, r.Top + cut));
+    public static Color Background => Color.Parse(palette.Background);
+    public static Color Text => Color.Parse(palette.Text);
+    public static Color Muted => Color.Parse(palette.Muted);
+    public static Color Partial => Color.Parse(palette.Partial);
+    public static Color Outline => Color.Parse(palette.Outline);
+    public static Color Accent => Color.Parse(palette.Accent);
+    public static Color OnAccent => Color.Parse(palette.OnAccent);
+    public static bool IsLight => palette.IsLight;
+    private static Color Border => Color.Parse(palette.Border);
 
-    public static Geometry Shape(bool closed, params Point[] points) => new PolylineGeometry(points, closed);
+    public static void Use(ThemeName theme) => palette = theme switch
+    {
+        ThemeName.Dark => Dark,
+        ThemeName.Light => Light,
+        _ => Space,
+    };
 
     public static void DrawPanel(DrawingContext context, Rect r, double opacity, bool framed)
     {
         const double cut = 16, bracket = 34;
-        context.DrawGeometry(new SolidColorBrush(Background, opacity), null, CutCorners(r, cut));
+        var fill = new SolidColorBrush(Background, opacity);
+        var border = framed ? new Pen(new SolidColorBrush(Border), 1.5) : null;
+        if (!palette.IsSpace)
+        {
+            context.DrawRectangle(fill, border, r, Corner, Corner);
+            return;
+        }
+        context.DrawGeometry(fill, border, CutCorners(r, cut));
         if (!framed) return;
-        context.DrawGeometry(null, new Pen(new SolidColorBrush(Border), 1.5), CutCorners(r, cut));
-        var amber = new Pen(new SolidColorBrush(Amber), 3);
+        var amber = new Pen(new SolidColorBrush(Accent), 3);
         context.DrawGeometry(null, amber, Shape(false, new(r.Left, r.Top + bracket), new(r.Left, r.Top + cut),
             new(r.Left + cut, r.Top), new(r.Left + bracket, r.Top)));
         context.DrawGeometry(null, amber, Shape(false, new(r.Right, r.Bottom - bracket), new(r.Right, r.Bottom - cut),
             new(r.Right - cut, r.Bottom), new(r.Right - bracket, r.Bottom)));
     }
+
+    public static void DrawButton(DrawingContext context, Rect r)
+    {
+        const double cut = 10, shade = 0.16;
+        var fill = new SolidColorBrush(Accent);
+        if (!palette.IsSpace)
+        {
+            context.DrawRectangle(fill, null, r, Corner / 2, Corner / 2);
+            return;
+        }
+        var shape = CutCorners(r, cut);
+        context.DrawGeometry(fill, null, shape);
+        using (context.PushGeometryClip(shape))
+            context.FillRectangle(new SolidColorBrush(Outline, shade), new Rect(r.X, r.Center.Y, r.Width, r.Height / 2));
+        context.DrawGeometry(null, new Pen(new SolidColorBrush(Outline), 2), shape);
+    }
+
+    /// <summary>A rectangle with its top-left and bottom-right corners cut.</summary>
+    private static Geometry CutCorners(Rect r, double cut) => Shape(true,
+        new(r.Left + cut, r.Top), new(r.Right, r.Top), new(r.Right, r.Bottom - cut),
+        new(r.Right - cut, r.Bottom), new(r.Left, r.Bottom), new(r.Left, r.Top + cut));
+
+    private static Geometry Shape(bool closed, params Point[] points) => new PolylineGeometry(points, closed);
 }

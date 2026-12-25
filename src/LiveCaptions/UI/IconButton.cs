@@ -39,7 +39,7 @@ internal sealed class IconButton : Button
     public override void Render(DrawingContext context)
     {
         context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size));
-        var brush = new SolidColorBrush(IsPointerOver || IsFocused ? Look.Amber : Look.Text);
+        var brush = new SolidColorBrush(IsPointerOver || IsFocused ? Look.Accent : Look.Text);
         var pen = new Pen(brush, 2, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
         var c = new Point(Bounds.Width / 2, Bounds.Height / 2);
         switch (glyph)

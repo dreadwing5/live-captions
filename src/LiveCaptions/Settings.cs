@@ -5,6 +5,8 @@ using LiveCaptions.Speech;
 
 namespace LiveCaptions;
 
+public enum ThemeName { Space, Dark, Light }
+
 /// <summary>What the user chose, kept in one small file.</summary>
 public sealed record Settings
 {
@@ -22,6 +24,7 @@ public sealed record Settings
     public string OtherCode { get; init; } = "";
     public bool Share { get; init; }
     public string ShareCode { get; init; } = Pairing.NewCode();
+    public ThemeName Theme { get; init; }
     public int Backdrop { get; init; }
     public int TextSize { get; init; } = 2;
     public bool InRecordings { get; init; }

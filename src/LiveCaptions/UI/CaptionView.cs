@@ -45,7 +45,7 @@ internal sealed class CaptionView : Control
 
     private void DrawStatus(DrawingContext context)
     {
-        var dot = Status == CaptionService.Listening ? Look.Blue : Look.Amber;
+        var dot = Status == CaptionService.Listening ? Look.Partial : Look.Accent;
         context.DrawEllipse(new SolidColorBrush(dot), new Pen(new SolidColorBrush(Look.Outline), 2), new Point(30, 22), 6, 6);
         DrawOutlined(context, Layout(Status, 18), new Point(44, 11), Look.Text, 3);
     }
@@ -55,7 +55,7 @@ internal sealed class CaptionView : Control
         var size = TextSizes[TextSize];
         var y = Bounds.Height - BottomMargin;
         var blocks = lines.AsEnumerable().Reverse().Select((t, i) => (t, i == 0 ? Look.Text : Look.Muted));
-        if (partial.Length > 0) blocks = blocks.Prepend((partial, Look.Blue));
+        if (partial.Length > 0) blocks = blocks.Prepend((partial, Look.Partial));
         foreach (var (text, colour) in blocks)
             foreach (var line in Wrap(text, size, Bounds.Width - 2 * SideMargin).Reverse())
             {

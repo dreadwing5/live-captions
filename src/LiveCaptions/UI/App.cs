@@ -15,15 +15,23 @@ internal sealed class App(CaptionService service, string folder) : Application
 
     public override void Initialize()
     {
-        RequestedThemeVariant = ThemeVariant.Dark;
-        Styles.Add(new FluentTheme
-        {
-            Palettes = { [ThemeVariant.Dark] = new ColorPaletteResources { Accent = Look.Amber, RegionColor = Look.Background } },
-        });
+        Styles.Add(new FluentTheme());
+        UseTheme();
         Styles.Add(new Style(x => x.Is<Window>())
         {
             Setters = { new Setter(Window.FontFamilyProperty, Look.Font), new Setter(Window.FontSizeProperty, 17.0) },
         });
+    }
+
+    private void UseTheme()
+    {
+        Look.Use(settings.Theme);
+        var variant = Look.IsLight ? ThemeVariant.Light : ThemeVariant.Dark;
+        RequestedThemeVariant = variant;
+        Styles[0] = new FluentTheme
+        {
+            Palettes = { [variant] = new ColorPaletteResources { Accent = Look.Accent, RegionColor = Look.Background } },
+        };
     }
 
     public override void OnFrameworkInitializationCompleted()
@@ -31,7 +39,8 @@ internal sealed class App(CaptionService service, string folder) : Application
         if (ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop) return;
         desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
         var icon = new WindowIcon(AssetLoader.Open(new Uri("avares://LiveCaptions/Assets/icon.ico")));
-        var window = new CaptionWindow(settings, () => OpenSettings(icon)) { Icon = icon };
+        CaptionWindow window = null!;
+        window = new CaptionWindow(settings, () => OpenSettings(window, icon)) { Icon = icon };
         desktop.MainWindow = window;
         AddTray(window, icon, desktop);
 
@@ -48,7 +57,7 @@ internal sealed class App(CaptionService service, string folder) : Application
         base.OnFrameworkInitializationCompleted();
     }
 
-    private void OpenSettings(WindowIcon icon)
+    private void OpenSettings(CaptionWindow window, WindowIcon icon)
     {
         if (settingsWindow is not null)
         {
@@ -57,9 +66,12 @@ internal sealed class App(CaptionService service, string folder) : Application
         }
         settingsWindow = new SettingsWindow(settings, changed =>
         {
+            var onlyTheme = changed with { Theme = settings.Theme } == settings;
             settings = changed;
             settings.Save(folder);
-            _ = service.RestartAsync(settings);
+            UseTheme();
+            window.Redraw();
+            if (!onlyTheme) _ = service.RestartAsync(settings);
         }) { Icon = icon };
         settingsWindow.Closed += (_, _) => settingsWindow = null;
         settingsWindow.Show();
@@ -73,7 +85,7 @@ internal sealed class App(CaptionService service, string folder) : Application
         var clicks = new NativeMenuItem("Let clicks pass through") { ToggleType = MenuItemToggleType.CheckBox };
         clicks.Click += (_, _) => window.SetClickThrough(clicks.IsChecked = !clicks.IsChecked);
         var open = new NativeMenuItem("Settings");
-        open.Click += (_, _) => OpenSettings(icon);
+        open.Click += (_, _) => OpenSettings(window, icon);
         var quit = new NativeMenuItem("Quit");
         quit.Click += (_, _) => window.Close();
         TrayIcon.SetIcons(this, [new TrayIcon

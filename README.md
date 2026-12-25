@@ -27,6 +27,10 @@ Blue text is still being worked out. White text is final.
 | Balanced | 190 MB | Most PCs |
 | Best | 574 MB | A dedicated graphics card |
 
+**Theme** is Space, Dark or Light. It also changes the caption colours: Light uses dark text with a white edge.
+
+![The Space, Dark and Light themes](docs/themes.png)
+
 **Names to get right** is a list of words it would otherwise mishear.
 
 ## Use another computer
