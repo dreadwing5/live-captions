@@ -86,7 +86,12 @@ internal sealed class SettingsWindow : Window
             });
             Close();
         };
-        var header = new DockPanel { Children = { Docked(new IconButton(Glyph.Close, "Close without saving", Close)), new TextBlock { Text = "Settings", FontSize = 26 } } };
+        var header = new DockPanel { Background = Brushes.Transparent, Children = { Docked(new IconButton(Glyph.Close, "Close without saving", Close)), new TextBlock { Text = "Settings", FontSize = 26 } } };
+        // NOTE: Only the header moves the window. A drag takes the mouse release that dropdowns open on.
+        header.PointerPressed += (_, e) =>
+        {
+            if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) BeginMoveDrag(e);
+        };
         Content = new Plate(framed: true)
         {
             Child = new StackPanel
@@ -126,12 +131,6 @@ internal sealed class SettingsWindow : Window
     {
         base.OnKeyDown(e);
         if (e.Key == Key.Escape) Close();
-    }
-
-    protected override void OnPointerPressed(PointerPressedEventArgs e)
-    {
-        base.OnPointerPressed(e);
-        if (!e.Handled && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) BeginMoveDrag(e);
     }
 
     /// <summary>The cut-corner shape behind its content: a framed dark panel, or a flat two-tone amber button.</summary>
