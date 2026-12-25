@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+server/model/
+*.wav
+.claude/settings.local.json
+Thumbs.db
