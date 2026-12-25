@@ -2,6 +2,16 @@
 
 What was chosen, why, what it costs, and when to look at it again. Newest first.
 
+## 2026-12-25: Three themes, with Space as the default
+
+**Decision.** Settings offers Space, Dark and Light. Space keeps the Space Kickers look. Dark and Light share its font and layout but have rounded corners and no brackets.
+
+**Why.** The owner asked for a light mode, a dark mode and the space one.
+
+**Trade-off.** Every visible change now has to be checked three times. The theme does not follow the Windows setting.
+
+**Revisit when** following Windows is wanted.
+
 ## 2026-12-25: C# instead of Python, and no dependence on SSH
 
 **Decision.** The app was rewritten in C# with Avalonia and Whisper.net. It transcribes on the PC it runs on, and another PC is optional. This replaces "Audio travels over SSH" below.

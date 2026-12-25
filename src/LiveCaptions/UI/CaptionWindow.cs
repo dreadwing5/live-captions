@@ -78,6 +78,12 @@ internal sealed class CaptionWindow : Window
         if (on) SetHovered(false);
     }
 
+    public void Redraw()
+    {
+        view.InvalidateVisual();
+        foreach (var control in controls.Children) control.InvalidateVisual();
+    }
+
     private void SetHovered(bool on) => view.Hovered = controls.IsVisible = on;
 
     private void ChangeTextSize(int step) =>
