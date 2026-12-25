@@ -1,53 +1,83 @@
 # Live Captions
 
-<img src="app/assets/icon.png" width="96" alt="Live Captions icon">
+<img src="src/LiveCaptions/Assets/icon.png" width="96" alt="Live Captions icon">
 
-See-through captions for your mic, on top of whatever you are doing. The laptop records the voice, the RTX computer turns it into text, and the words come back about half a second later.
+See-through captions for your mic, on top of whatever you are doing. Runs on one Windows PC, with nothing sent to a cloud service. A second PC with a faster graphics card can do the work instead.
 
 ![Live Captions, transparent and with the controls showing](docs/screenshot.png)
 
 ## Use it
 
-Open **Live Captions** from the desktop and wait for it to say "Listening".
+Run `LiveCaptions.exe` and wait for "Listening". Nothing needs installing. The first start downloads a speech model (190 MB).
 
 - **Move or resize:** drag anywhere, or drag an edge.
-- **Controls:** hover to show text size, background, visibility in recordings, and close.
-- **Recordings:** the window is hidden from OBS and other screen capture until you turn on "Show in recordings".
+- **Controls:** hover to show text size, background, visibility in recordings, settings and close.
+- **Recordings:** the window is hidden from OBS and other screen capture until you click the eye.
 - **Clicks:** "Let clicks pass through" in the tray menu makes the window ignore the mouse. Turn it off from the same menu.
 
 Blue text is still being worked out. White text is final.
 
+## Settings
+
+<img src="docs/settings.png" width="345" alt="Settings window">
+
+| Quality | Download | Good for |
+|---|---|---|
+| Fast | 60 MB | A PC without a usable graphics card |
+| Balanced | 190 MB | Most PCs |
+| Best | 574 MB | A dedicated graphics card |
+
+**Names to get right** is a list of words it would otherwise mishear.
+
+## Use another computer
+
+1. On the faster PC, open Live Captions, turn on **Let another computer use this one**, and save. Settings then shows its address and pairing code. Allow it through the Windows firewall if asked.
+2. On this PC, choose **Another computer** in Settings and enter both.
+
+The connection is encrypted, and only a computer with the code can use it.
+
+### Through an SSH tunnel
+
+Live Captions knows nothing about SSH, but a tunnel works when the other PC is only reachable that way. Copy `LiveCaptions.exe` there, then keep this running:
+
+```
+ssh -L 48765:127.0.0.1:48765 my-pc "LiveCaptions.exe --server --quality best --stop-with-input"
+```
+
+It prints the pairing code, which stays the same each time. The address to enter is `127.0.0.1`.
+
+## Options
+
+| Option | What it does |
+|---|---|
+| `--server` | Transcribe for another computer, with no window. Only reachable from the same PC, as with a tunnel |
+| `--lan` | With `--server`: accept other computers on the network |
+| `--quality fast\|balanced\|best` | With `--server`: choose the speech model |
+| `--stop-with-input` | With `--server`: stop when the input closes, such as when SSH disconnects |
+| `--test-file speech.wav` | Use a recording instead of the mic (16 kHz, mono, 16-bit) |
+| `--data folder` | Keep settings and models somewhere other than `%LOCALAPPDATA%\LiveCaptions` |
+
 ## How it works
 
 ```
-mic -> app/rtx_link.py -> SSH -> server/server.py (Whisper on the GPU) -> SSH -> app/window.py
+mic -> SpeechSession (cuts phrases) -> WhisperEngine (graphics card, or processor) -> CaptionWindow
+mic -> CaptionClient -> encrypted connection -> CaptionServer -> the same two steps -> CaptionWindow
 ```
 
-Everything goes over one SSH connection, so no port is opened and nothing is sent to a cloud service. Audio and captions are not saved.
+Audio and captions are never saved.
 
-| Path | What is there |
+| Path in `src/LiveCaptions` | What is there |
 |---|---|
-| `app/main.py` | Start-up and options |
-| `app/window.py` | The caption window, its controls and the tray menu |
-| `app/rtx_link.py` | Microphone and the connection to the RTX computer |
-| `app/theme.py`, `app/assets/` | Colours, font and icon, shared with Space Kickers |
-| `server/server.py` | Speech detection and Whisper, runs on the RTX computer |
-| `tools/` | Setup, server copy and the icon drawing |
-| `docs/decisions.md` | Trade-offs and why they were made |
+| `CaptionService.cs` | Runs captions here or remotely, and retries after a problem |
+| `Audio/` | Microphone and test recordings |
+| `Speech/` | Speech detection, phrase cutting, Whisper and model downloads |
+| `Remote/` | Pairing, encryption, client and server |
+| `UI/` | Windows, controls, colours and font |
 
-## Set it up
+## Build it
 
-**On this PC** (needs [uv](https://docs.astral.sh/uv/)): run `powershell -File tools/setup.ps1`.
+Needs the .NET 10 SDK.
 
-**On the RTX computer:** the app connects to the SSH host named `rtx` in `~/.ssh/config`, using a key. In that account's home folder:
-
-1. Make a `live_captions` folder with a Python 3.13 virtual environment in `live_captions\venv`.
-2. Install `server/requirements.txt` into it.
-3. Download [faster-whisper-large-v3-turbo-ct2](https://huggingface.co/deepdml/faster-whisper-large-v3-turbo-ct2) into `live_captions\model`.
-4. From this PC, run `powershell -File tools/deploy-server.ps1`.
-
-## Change things
-
-- **Names it mishears:** add them to `WORDS` in `server/server.py`, then run `tools/deploy-server.ps1`.
-- **Another microphone:** start with `--mic "part of its name"`.
-- **Test without a mic:** start with `--test-file speech.wav` (16 kHz, mono, 16-bit).
+- `dotnet run --project src/LiveCaptions` starts it.
+- `dotnet test` runs the tests.
+- `powershell -File tools/publish.ps1` makes `publish\LiveCaptions.exe`, one file that runs on any 64-bit Windows PC.
