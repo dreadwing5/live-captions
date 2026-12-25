@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
 
 namespace LiveCaptions.UI;
 
@@ -12,6 +13,10 @@ internal sealed class CaptionWindow : Window
     private readonly CaptionView view = new();
     private readonly IconButton eye;
     private readonly StackPanel controls;
+    private Placement placement;
+    private int[] floating = [];
+    private bool reserved;
+    private bool shortcutAdded;
 
     public CaptionWindow(Settings settings, Action openSettings)
     {
@@ -46,7 +51,17 @@ internal sealed class CaptionWindow : Window
         view.TextSize = Math.Clamp(settings.TextSize, 0, CaptionView.TextSizes.Length - 1);
         InRecordings = settings.InRecordings;
         Place(settings.Window);
-        Opened += (_, _) => SetInRecordings(InRecordings);
+        UseStyle(settings);
+        placement = settings.Placement;
+        Win32Properties.AddWndProcHookCallback(this, OnWindowsMessage);
+        Opened += (_, _) =>
+        {
+            SetInRecordings(InRecordings);
+            if (!shortcutAdded) shortcutAdded = NativeWindow.AddShortcut(Handle);
+            if (floating.Length == 0) floating = Rectangle();
+            Dock();
+        };
+        Closing += (_, _) => Undock();
     }
 
     public event Action? RecordingsChanged;
@@ -61,8 +76,65 @@ internal sealed class CaptionWindow : Window
         Backdrop = view.Backdrop,
         TextSize = view.TextSize,
         InRecordings = InRecordings,
-        Window = [Position.X, Position.Y, (int)Width, (int)Height],
+        Window = placement == Placement.Floating ? Rectangle() : floating,
     };
+
+    private int[] Rectangle() => [Position.X, Position.Y, (int)Width, (int)Height];
+
+    public void UseStyle(Settings settings)
+    {
+        view.CaptionFont = settings.CaptionFont;
+        view.CaptionColour = settings.CaptionColour;
+        foreach (var control in controls.Children) control.InvalidateVisual();
+    }
+
+    public void MoveTo(Placement target)
+    {
+        if (target == placement) return;
+        if (placement == Placement.Floating) floating = Rectangle();
+        Undock();
+        placement = target;
+        if (target == Placement.Floating) Place(floating);
+        Dock();
+    }
+
+    public void ShowOrHide()
+    {
+        if (IsVisible)
+        {
+            Undock();
+            Hide();
+        }
+        else Show();
+        VisibilityChanged?.Invoke();
+    }
+
+    public event Action? VisibilityChanged;
+
+    private void Dock()
+    {
+        view.Docked = placement != Placement.Floating;
+        if (!view.Docked || !IsVisible || (Screens.ScreenFromWindow(this) ?? Screens.Primary) is not { } screen) return;
+        var area = NativeWindow.ReserveEdge(
+            Handle, screen.Bounds, (int)(view.DockedHeight * screen.Scaling), placement == Placement.Top, !reserved);
+        reserved = true;
+        (Position, Width, Height) = (area.Position, area.Width / screen.Scaling, area.Height / screen.Scaling);
+    }
+
+    private void Undock()
+    {
+        if (reserved) NativeWindow.ReleaseEdge(Handle);
+        reserved = false;
+    }
+
+    private nint OnWindowsMessage(nint window, uint message, nint wParam, nint lParam, ref bool handled)
+    {
+        if (message == NativeWindow.HotKeyMessage) Dispatcher.UIThread.Post(ShowOrHide);
+        else if (message == NativeWindow.BarMessage && wParam == NativeWindow.BarsMoved) Dispatcher.UIThread.Post(Dock);
+        else return 0;
+        handled = true;
+        return 0;
+    }
 
     public void SetInRecordings(bool on)
     {
@@ -78,16 +150,13 @@ internal sealed class CaptionWindow : Window
         if (on) SetHovered(false);
     }
 
-    public void Redraw()
-    {
-        view.InvalidateVisual();
-        foreach (var control in controls.Children) control.InvalidateVisual();
-    }
-
     private void SetHovered(bool on) => view.Hovered = controls.IsVisible = on;
 
-    private void ChangeTextSize(int step) =>
+    private void ChangeTextSize(int step)
+    {
         view.TextSize = Math.Clamp(view.TextSize + step, 0, CaptionView.TextSizes.Length - 1);
+        Dock();
+    }
 
     private void Place(int[] saved)
     {
@@ -133,13 +202,14 @@ internal sealed class CaptionWindow : Window
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
-        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed || view.Docked) return;
         if (EdgeAt(e.GetPosition(this)) is { } edge) BeginResizeDrag(edge, e);
         else BeginMoveDrag(e);
     }
 
     private WindowEdge? EdgeAt(Point p)
     {
+        if (view.Docked) return null;
         var (left, right) = (p.X < EdgeSize, p.X > Bounds.Width - EdgeSize);
         var (top, bottom) = (p.Y < EdgeSize, p.Y > Bounds.Height - EdgeSize);
         return (left, right, top, bottom) switch
