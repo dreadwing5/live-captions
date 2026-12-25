@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -45,6 +44,7 @@ internal sealed class App(CaptionService service, string folder) : Application
         if (ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop) return;
         desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
         var icon = new WindowIcon(AssetLoader.Open(new Uri("avares://LiveCaptions/Assets/icon.ico")));
+        service.Recorder.SaveIn(settings.RecordingFolder);
         CaptionWindow window = null!;
         window = new CaptionWindow(settings, service.Recorder, () => OpenSettings(window, icon)) { Icon = icon };
         desktop.MainWindow = window;
@@ -72,11 +72,12 @@ internal sealed class App(CaptionService service, string folder) : Application
         }
         // NOTE: The caption window's own buttons also change settings, so take those in before showing them.
         settings = window.Remember(settings);
-        settingsWindow = new SettingsWindow(settings, percent => window.View.Transparency = percent, changed =>
+        settingsWindow = new SettingsWindow(settings, service.Recorder.DefaultFolder, percent => window.View.Transparency = percent, changed =>
         {
             var sameListening = changed.ListensLike(settings);
             settings = changed;
             settings.Save(folder);
+            service.Recorder.SaveIn(settings.RecordingFolder);
             UseTheme();
             window.UseStyle(settings);
             window.MoveTo(settings.Placement);
@@ -102,7 +103,7 @@ internal sealed class App(CaptionService service, string folder) : Application
         files.Click += (_, _) =>
         {
             Directory.CreateDirectory(service.Recorder.Folder);
-            Process.Start(new ProcessStartInfo(service.Recorder.Folder) { UseShellExecute = true })?.Dispose();
+            CaptionWindow.OpenFolder(service.Recorder.Folder);
         };
         var show = new NativeMenuItem("Show captions (Ctrl+Alt+F10)") { ToggleType = MenuItemToggleType.CheckBox, IsChecked = true };
         show.Click += (_, _) => window.ShowOrHide();

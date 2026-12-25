@@ -8,6 +8,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
 using LiveCaptions.Audio;
 using LiveCaptions.Remote;
@@ -30,12 +31,14 @@ internal sealed class SettingsWindow : Window
     private readonly ComboBox colour = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
     private readonly Slider transparency = new() { Minimum = 0, Maximum = 100, TickFrequency = 5, IsSnapToTickEnabled = true };
     private readonly TextBox words = new();
+    private readonly TextBox recordings = new();
+    private readonly TextBlock problem = new() { Foreground = new SolidColorBrush(Look.Accent), TextWrapping = TextWrapping.Wrap, IsVisible = false };
     private readonly TextBox address = new() { PlaceholderText = "Address, such as 192.168.1.20" };
     private readonly TextBox code = new() { PlaceholderText = "Pairing code shown on that computer" };
     private readonly CheckBox share = new() { Content = "Let another computer use this one" };
     private readonly TextBlock shareDetails = new() { Foreground = new SolidColorBrush(Look.Muted), TextWrapping = TextWrapping.Wrap };
 
-    public SettingsWindow(Settings settings, Action<int> previewTransparency, Action<Settings> save)
+    public SettingsWindow(Settings settings, string defaultRecordings, Action<int> previewTransparency, Action<Settings> save)
     {
         Title = "Live Captions settings";
         Width = 560;
@@ -77,19 +80,26 @@ internal sealed class SettingsWindow : Window
             if (e.Source is Visual pressed && pressed.FindAncestorOfType<Thumb>(true) is not null) return;
             transparency.Value = 100 * e.GetPosition(transparency).X / transparency.Bounds.Width;
         }, RoutingStrategies.Tunnel);
+        recordings.Text = settings.RecordingFolder.Length == 0 ? defaultRecordings : settings.RecordingFolder;
+        var browse = new Button { Content = "Browse", Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Center };
+        browse.Click += async (_, _) =>
+        {
+            var start = await StorageProvider.TryGetFolderFromPathAsync(recordings.Text ?? "");
+            var picked = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Save recordings in", SuggestedStartLocation = start });
+            if (picked.Count > 0 && picked[0].TryGetLocalPath() is { } chosen) recordings.Text = chosen;
+        };
         words.Text = settings.Words;
         (here.IsChecked, there.IsChecked) = (!settings.UseOtherComputer, settings.UseOtherComputer);
         (address.Text, code.Text, share.IsChecked) = (settings.Address, settings.OtherCode, settings.Share);
         shareDetails.Text = $"Address {LocalAddress()}   Code {settings.ShareCode}";
 
-        var local = Row("Quality", quality);
-        var names = Row("Names to get right", words);
+        var local = Pair(Row("Quality", quality), Row("Names to get right", words));
         var remote = new StackPanel { Spacing = 8, Children = { address, code } };
         void Refresh()
         {
             var other = there.IsChecked == true;
             remote.IsVisible = other;
-            local.IsVisible = names.IsVisible = !other || share.IsChecked == true;
+            local.IsVisible = !other || share.IsChecked == true;
             shareDetails.IsVisible = share.IsChecked == true;
         }
         there.IsCheckedChanged += (_, _) => Refresh();
@@ -110,10 +120,19 @@ internal sealed class SettingsWindow : Window
         };
         accept.Click += (_, _) =>
         {
+            var folder = recordings.Text?.Trim() ?? "";
+            if (folder == defaultRecordings) folder = "";
+            if (folder.Length > 0 && !CanSaveIn(folder))
+            {
+                problem.Text = "Recordings cannot be saved in that folder. Choose another one.";
+                problem.IsVisible = true;
+                return;
+            }
             save(settings with
             {
                 Microphone = microphone.SelectedIndex > 0 ? (string)microphone.SelectedItem! : "",
                 Quality = (Quality)quality.SelectedIndex,
+                RecordingFolder = folder,
                 Transparency = (int)transparency.Value,
                 Theme = (ThemeName)theme.SelectedItem!,
                 Sound = (Sound)sound.SelectedIndex,
@@ -136,7 +155,7 @@ internal sealed class SettingsWindow : Window
         };
         Content = new Plate(framed: true)
         {
-            Child = new StackPanel
+            Child = new ScrollViewer { Content = new StackPanel
             {
                 Margin = new Thickness(28, 20),
                 Spacing = 14,
@@ -144,12 +163,33 @@ internal sealed class SettingsWindow : Window
                 {
                     header, Pair(Row("Listen to", sound), Row("Microphone", microphone)),
                     Row("Transcribe on", new StackPanel { Orientation = Orientation.Horizontal, Spacing = 20, Children = { here, there } }),
-                    remote, local, names, Pair(Row("Theme", theme), Row("Position", place)),
+                    remote, local, Pair(Row("Theme", theme), Row("Position", place)),
                     Pair(Row("Caption font", font), Row("Caption colour", colour)),
-                    Row("Background transparency", new DockPanel { Children = { Docked(amount), transparency } }), share, shareDetails, accept,
+                    Row("Background transparency", new DockPanel { Children = { Docked(amount), transparency } }), Row("Save recordings in", new DockPanel { Children = { Docked(browse), recordings } }), share, shareDetails, problem, accept,
                 },
-            },
+            } },
         };
+    }
+
+    private static bool CanSaveIn(string folder)
+    {
+        try
+        {
+            if (!Path.IsPathFullyQualified(folder)) return false;
+            Directory.CreateDirectory(folder);
+            File.Create(Path.Combine(folder, Path.GetRandomFileName()), 1, FileOptions.DeleteOnClose).Dispose();
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return false;
+        }
+    }
+
+    protected override void OnOpened(EventArgs e)
+    {
+        base.OnOpened(e);
+        if (Screens.ScreenFromWindow(this) is { } screen) MaxHeight = screen.WorkingArea.Height / screen.Scaling;
     }
 
     private static Control Docked(Control control)

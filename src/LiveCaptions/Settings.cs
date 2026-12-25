@@ -40,6 +40,9 @@ public sealed record Settings
 
     /// <summary>How see-through the background is, in percent. 100 shows only the words.</summary>
     public int Transparency { get; init; } = 100;
+
+    /// <summary>Where recordings go. Empty means "Live Captions" in Documents.</summary>
+    public string RecordingFolder { get; init; } = "";
     public int TextSize { get; init; } = 2;
     public bool InRecordings { get; init; }
     public int[] Window { get; init; } = [];
@@ -48,7 +51,7 @@ public sealed record Settings
     public bool ListensLike(Settings other) => this == other with
     {
         Theme = Theme, Placement = Placement, CaptionFont = CaptionFont, CaptionColour = CaptionColour,
-        Transparency = Transparency, TextSize = TextSize, InRecordings = InRecordings, Window = Window,
+        Transparency = Transparency, TextSize = TextSize, InRecordings = InRecordings, RecordingFolder = RecordingFolder, Window = Window,
     };
 
     public static Settings Load(string folder)

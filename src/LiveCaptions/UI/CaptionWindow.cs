@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -13,10 +14,16 @@ internal sealed class CaptionWindow : Window
     private const double EdgeSize = 10;
     private static readonly int[] TransparencySteps = [100, 50, 10];
     private readonly CaptionView view = new();
-    private static readonly TimeSpan SavedNoticeTime = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan ProblemNoticeTime = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan SavedNoticeTime = TimeSpan.FromSeconds(15);
+    private const double ControlsWidth = 7 * 32 + 14;
     private readonly IconButton eye;
     private readonly IconButton record;
     private readonly Recorder recorder;
+    private readonly TextBlock savedText = new() { TextTrimming = TextTrimming.PrefixCharacterEllipsis, TextDecorations = TextDecorations.Underline };
+    private readonly Border saved;
+    private readonly DispatcherTimer savedTimer = new() { Interval = SavedNoticeTime };
+    private string savedFolder = "";
     private readonly DispatcherTimer clock = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly StackPanel controls;
     private Placement placement;
@@ -57,7 +64,24 @@ internal sealed class CaptionWindow : Window
         };
         // NOTE: Coloured font smoothing leaves dark fringes on a see-through window.
         TextOptions.SetTextRenderingMode(controls, TextRenderingMode.Antialias);
-        Content = new Panel { Children = { view, controls } };
+        saved = new Border
+        {
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(16, 6, ControlsWidth + 12, 0),
+            Padding = new Thickness(10, 3),
+            CornerRadius = new CornerRadius(4),
+            Cursor = new Cursor(StandardCursorType.Hand),
+            IsVisible = false,
+            Child = savedText,
+        };
+        saved.PointerPressed += (_, e) =>
+        {
+            e.Handled = true;
+            OpenFolder(savedFolder);
+        };
+        savedTimer.Tick += (_, _) => HideSaved();
+        Content = new Panel { Children = { view, controls, saved } };
         view.TextSize = Math.Clamp(settings.TextSize, 0, CaptionView.TextSizes.Length - 1);
         InRecordings = settings.InRecordings;
         Place(settings.Window);
@@ -131,8 +155,9 @@ internal sealed class CaptionWindow : Window
     {
         if (recorder.IsRecording)
         {
-            recorder.Stop();
-            EndRecording("Recording saved");
+            var folder = recorder.Stop();
+            EndRecording("");
+            ShowSaved(folder);
             return;
         }
         try
@@ -144,6 +169,7 @@ internal sealed class CaptionWindow : Window
             EndRecording("The recording folder cannot be written");
             return;
         }
+        HideSaved();
         clock.Start();
         ShowRecording();
         record.Set(Glyph.Stop, "Stop recording");
@@ -161,7 +187,30 @@ internal sealed class CaptionWindow : Window
         DispatcherTimer.RunOnce(() =>
         {
             if (!recorder.IsRecording) view.Notice = "";
-        }, SavedNoticeTime);
+        }, ProblemNoticeTime);
+    }
+
+    private void ShowSaved(string folder)
+    {
+        savedFolder = folder;
+        savedText.Text = $"Saved in {folder}";
+        savedText.Foreground = new SolidColorBrush(Look.Text);
+        saved.Background = new SolidColorBrush(Look.Background, 0.9);
+        ToolTip.SetTip(saved, "Open this folder");
+        view.HideStatus = saved.IsVisible = true;
+        savedTimer.Start();
+    }
+
+    private void HideSaved()
+    {
+        savedTimer.Stop();
+        view.HideStatus = saved.IsVisible = false;
+    }
+
+    public static void OpenFolder(string folder)
+    {
+        if (!Directory.Exists(folder)) return;
+        Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true })?.Dispose();
     }
 
     private void Dock()

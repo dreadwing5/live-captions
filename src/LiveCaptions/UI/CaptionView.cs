@@ -42,6 +42,9 @@ internal sealed class CaptionView : Control
     /// <summary>Shown whenever it is set, even when the mouse is away.</summary>
     public string Notice { get; set { field = value; InvalidateVisual(); } } = "";
 
+    /// <summary>Leaves the status line free for something else.</summary>
+    public bool HideStatus { get; set { field = value; InvalidateVisual(); } }
+
     public void Add(Caption caption)
     {
         partial = caption.IsFinal ? "" : caption.Text;
@@ -56,7 +59,7 @@ internal sealed class CaptionView : Control
         context.FillRectangle(new SolidColorBrush(Colors.Black, 0.004), new Rect(Bounds.Size));
         var opacity = Math.Max(1 - Transparency / 100.0, Hovered || IsEmpty ? HoverBackdrop : 0);
         if (opacity > 0) Look.DrawPanel(context, new Rect(Bounds.Size).Deflate(2), opacity, Hovered || IsEmpty);
-        if (Hovered || IsEmpty || Notice.Length > 0 || Status != CaptionService.Listening) DrawStatus(context);
+        if (!HideStatus && (Hovered || IsEmpty || Notice.Length > 0 || Status != CaptionService.Listening)) DrawStatus(context);
         DrawCaptions(context);
     }
 
