@@ -2,6 +2,29 @@
 
 What was chosen, why, what it costs, and when to look at it again. Newest first.
 
+## 2026-12-30: The Pixel look and a new name
+
+**Decision.** The app is called Pixel Caption and has Pixel PDF's two themes, Dusk and Lo-fi, instead of Space, Dark, Light and Material. Pixel PDF's cat waits in the window until the first caption.
+
+**Why.** The owner: "use the pixel theme please, and just call it pixel caption."
+
+**Trade-off.** Colours, icons and the cat are copies, so a change in Pixel PDF has to be made here too. Words without a panel behind them are light in both themes, because dark ones got lost on dark windows. The connection to another computer still greets with the old name, so that older versions can be reached.
+
+**Revisit when** a third Pixel app needs the same parts.
+
+## 2026-12-30: Linux instead of Windows
+
+**Decision.** Windows support is gone. Sound comes from PipeWire's own programs, `pw-record` and `pw-cli`. Fixing the window to an edge and letting clicks through are X11 calls, which also work on Wayland through Xwayland.
+
+**Why.** The owner moved to Linux and asked for GNOME only, still in C#. Running PipeWire's programs avoids native code of our own for sound.
+
+**Trade-off.**
+- Captions can no longer be hidden from screen recordings, as GNOME has nothing for it. On Windows that was the default.
+- An app cannot claim a key by itself on GNOME 46. The user adds a shortcut for `pixel-caption --toggle` instead of the old Ctrl+Alt+F10.
+- Without the AppIndicator extension there is no icon in the top bar.
+
+**Revisit when** Avalonia draws on Wayland directly, as the X11 calls stop working there.
+
 ## 2026-12-25: Material theme and a transparency slider
 
 **Decision.** Added Material as a fourth theme, using the Material.Avalonia library. The three background steps became a slider from 0% to 100%.
