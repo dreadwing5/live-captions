@@ -12,7 +12,7 @@ namespace PixelCaption.UI;
 
 internal sealed class CaptionWindow : Window
 {
-    private const double EdgeSize = 10;
+    private const double EdgeSize = 10, CatNeedsWidth = 620;
     private static readonly int[] TransparencySteps = [100, 50, 10];
     private readonly CaptionView view = new();
     private static readonly TimeSpan ProblemNoticeTime = TimeSpan.FromSeconds(5);
@@ -87,8 +87,10 @@ internal sealed class CaptionWindow : Window
         savedTimer.Tick += (_, _) => HideSaved();
         Content = new Panel { Children = { view, cat, controls, saved } };
         view.TextSize = Math.Clamp(settings.TextSize, 0, CaptionView.TextSizes.Length - 1);
+        SizeChanged += (_, _) => ShowCat();
         Place(settings.Window);
         UseStyle(settings);
+        ShowCat();
         placement = settings.Placement;
         Opened += (_, _) =>
         {
@@ -119,8 +121,10 @@ internal sealed class CaptionWindow : Window
     public void Add(Caption caption)
     {
         view.Add(caption);
-        cat.IsVisible = view.IsEmpty;
+        ShowCat();
     }
+
+    private void ShowCat() => cat.IsVisible = view.IsEmpty && Width >= CatNeedsWidth;
 
     public CaptionView View => view;
 
