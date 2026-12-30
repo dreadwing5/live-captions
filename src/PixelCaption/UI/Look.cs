@@ -30,6 +30,9 @@ internal static class Look
     public static Color Mid => Color.Parse(palette.Mid);
     public static Color Bar => Color.Parse(palette.Bar);
 
+    /// <summary>What a control stands on: ink over the page, 10% at rest, 15% under the mouse and 30% while pressed.</summary>
+    public static Color Raised(double share) => new((byte)Math.Round(share * 255), Ink.R, Ink.G, Ink.B);
+
     public static bool IsLight => palette.IsLight;
 
     public static void Use(ThemeName theme) => palette = theme == ThemeName.LoFi ? LoFi : Dusk;

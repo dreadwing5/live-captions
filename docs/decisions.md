@@ -8,7 +8,7 @@ What was chosen, why, what it costs, and when to look at it again. Newest first.
 
 **Why.** The owner: "use the pixel theme please, and just call it pixel caption."
 
-**Trade-off.** Colours, icons and the cat are copies, so a change in Pixel PDF has to be made here too. Words without a panel behind them are light in both themes, because dark ones got lost on dark windows. The connection to another computer still greets with the old name, so that older versions can be reached.
+**Trade-off.** Colours, icons, buttons, drop-downs and the cat are copies, so a change in Pixel PDF has to be made here too. Words without a panel behind them are light in both themes, because dark ones got lost on dark windows. The connection to another computer still greets with the old name, so that older versions can be reached.
 
 **Revisit when** a third Pixel app needs the same parts.
 

@@ -72,7 +72,7 @@ internal sealed class SettingsWindow : Window
             previewTransparency((int)e.NewValue);
         };
         recordings.Text = settings.RecordingFolder.Length == 0 ? defaultRecordings : settings.RecordingFolder;
-        var browse = new Button { Content = "Browse", Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Center };
+        var browse = new Button { Content = "Browse", Margin = new Thickness(12, 0, 0, 0) };
         browse.Click += async (_, _) =>
         {
             var start = await StorageProvider.TryGetFolderFromPathAsync(recordings.Text ?? "");
@@ -97,11 +97,7 @@ internal sealed class SettingsWindow : Window
         share.IsCheckedChanged += (_, _) => Refresh();
         Refresh();
 
-        var accept = new Button
-        {
-            Content = "Save", IsDefault = true, HorizontalAlignment = HorizontalAlignment.Right, Padding = new Thickness(24, 7),
-            Background = new SolidColorBrush(Look.Bar), Foreground = new SolidColorBrush(Look.Page), FontWeight = FontWeight.SemiBold,
-        };
+        var accept = new Button { Content = "Save", Classes = { "accent" }, IsDefault = true, HorizontalAlignment = HorizontalAlignment.Right, MinWidth = 88 };
         accept.Click += (_, _) =>
         {
             var folder = recordings.Text?.Trim() ?? "";
@@ -131,7 +127,7 @@ internal sealed class SettingsWindow : Window
             });
             Close();
         };
-        var header = new DockPanel { Background = Brushes.Transparent, Children = { Docked(new IconButton(Glyph.Close, "Close without saving", Close)), new TextBlock { Text = "Settings", FontFamily = Look.TitleFont, FontSize = 24, VerticalAlignment = VerticalAlignment.Center } } };
+        var header = new DockPanel { Background = Brushes.Transparent, Children = { Docked(new IconButton(Glyph.Close, "Close without saving", Close)), new TextBlock { Text = "Settings", FontFamily = Look.TitleFont, FontSize = 22, VerticalAlignment = VerticalAlignment.Center } } };
         // NOTE: Only the header moves the window. A drag takes the mouse release that dropdowns open on.
         header.PointerPressed += (_, e) =>
         {

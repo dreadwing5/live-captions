@@ -1,8 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Controls.Primitives;
-using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.Themes.Fluent;
@@ -25,29 +23,12 @@ internal sealed class App(CaptionService service, string folder, bool alone) : A
         Look.Use(settings.Theme);
         var variant = Look.IsLight ? ThemeVariant.Light : ThemeVariant.Dark;
         RequestedThemeVariant = variant;
-        UseColours();
         Styles.Clear();
         Styles.Add(new FluentTheme
         {
             Palettes = { [variant] = new ColorPaletteResources { Accent = Look.Bar, RegionColor = Look.Page } },
         });
-        Styles.Add(new Style(x => x.Is<Window>()) { Setters = { new Setter(TemplatedControl.FontSizeProperty, 16.0) } });
-    }
-
-    /// <summary>Gives Avalonia's own controls the flat, raised look of the Pixel apps.</summary>
-    private void UseColours()
-    {
-        var (chip, line, bar, clear) = (new SolidColorBrush(Look.Chip), new SolidColorBrush(Look.Line), new SolidColorBrush(Look.Bar), Brushes.Transparent);
-        foreach (var control in new[] { "ComboBox", "TextControl", "Button" })
-            foreach (var state in new[] { "", "PointerOver", "Pressed", "Focused", "Disabled" })
-            {
-                Resources[$"{control}Background{state}"] = state is "PointerOver" or "Pressed" && control != "TextControl" ? line : chip;
-                Resources[$"{control}BorderBrush{state}"] = state == "Focused" ? bar : clear;
-            }
-        Resources["ComboBoxDropDownBackground"] = new SolidColorBrush(Look.Page);
-        Resources["ComboBoxDropDownBorderBrush"] = line;
-        Resources["ComboBoxDropdownBorderThickness"] = new Thickness(2);
-        (Resources["ControlCornerRadius"], Resources["OverlayCornerRadius"]) = (new CornerRadius(6), new CornerRadius(4));
+        Styles.Add(new PixelStyles());
     }
 
     public override void OnFrameworkInitializationCompleted()
