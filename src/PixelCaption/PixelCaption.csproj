@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>pixel-caption</AssemblyName>
+    <RuntimeIdentifier>linux-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\*.ttf;Assets\*.png" />
+    <EmbeddedResource Include="Assets\silero-vad.bin" LogicalName="silero-vad.bin" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <PackageReference Include="NAudio.Core" Version="3.4.0" />
+    <PackageReference Include="Whisper.net" Version="1.9.6" />
+    <PackageReference Include="Whisper.net.Runtime" Version="1.9.6" />
+    <PackageReference Include="Whisper.net.Runtime.Vulkan" Version="1.9.6" />
+  </ItemGroup>
+  <!-- Whisper.net brings its libraries for every system, about 100 MB that Linux never loads. -->
+  <Target Name="KeepLinuxLibraries" AfterTargets="Publish">
+    <ItemGroup>
+      <OtherSystems Include="$([System.IO.Directory]::GetDirectories('$(PublishDir)runtimes'))" Exclude="$(PublishDir)runtimes/linux-x64;$(PublishDir)runtimes/vulkan" />
+      <OtherSystems Include="$([System.IO.Directory]::GetDirectories('$(PublishDir)runtimes/vulkan'))" Exclude="$(PublishDir)runtimes/vulkan/linux-x64" />
+      <OtherSystems Include="$(PublishDir)kernels" />
+    </ItemGroup>
+    <RemoveDir Directories="@(OtherSystems)" />
+  </Target>
+</Project>

@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PixelCaption/PixelCaption.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PixelCaption.Tests/PixelCaption.Tests.csproj" />
+  </Folder>
+</Solution>
