@@ -1,0 +1,19 @@
+Pixel Caption: Copyright 2026 dreadwing5. MIT License, in licences/pixel-caption.txt.
+
+It contains the work of others:
+
+Avalonia, MIT License, https://github.com/AvaloniaUI/Avalonia
+Whisper.net, MIT License, https://github.com/sandrohanea/whisper.net
+whisper.cpp, MIT License, https://github.com/ggml-org/whisper.cpp
+Silero VAD, MIT License, https://github.com/snakers4/silero-vad
+SkiaSharp and HarfBuzzSharp, MIT License, https://github.com/mono/SkiaSharp
+NAudio, MIT License, https://github.com/naudio/NAudio
+Tmds.DBus, MIT License, https://github.com/tmds/Tmds.DBus
+MicroCom, MIT License, https://github.com/kekekeks/MicroCom
+.NET runtime, MIT License, https://github.com/dotnet/runtime
+pixelarticons, MIT License, https://github.com/halfmage/pixelarticons
+Gelasio, SIL Open Font License 1.1, https://github.com/SorkinType/Gelasio
+
+It downloads a speech model when it first starts: Whisper by OpenAI, MIT License, https://github.com/openai/whisper
+
+The texts of these licences are in the folder licences beside this file.
