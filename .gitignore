@@ -1,8 +1,6 @@
 bin/
 obj/
-publish/
-.vs/
+dist/
 *.user
 *.wav
 .claude/settings.local.json
-Thumbs.db

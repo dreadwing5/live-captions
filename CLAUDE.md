@@ -1,24 +1,27 @@
-# Live Captions
+# Pixel Caption
 
-A Windows caption window in C# (.NET 10, Avalonia) with Whisper running on the same PC, or on another one running the same app. `README.md` explains the parts.
+A caption window for Linux in C# (.NET 10, Avalonia) with Whisper running on the same PC, or on another one running the same app. `docs/development.md` explains the parts.
 
 ## Design
 
-Space is the default theme, with Space Kickers as its reference. Reuse it, don't invent. Dark and Light are plain: same font and layout, rounded corners, one accent colour. Material uses the Material.Avalonia library for its controls, with Roboto. Check a visible change in all four.
-- Colours are in `src/LiveCaptions/UI/Look.cs`, copied from the game's `Theme.uss`. The font is Rajdhani.
-- In Space, amber marks the active control and anything that needs attention. Blue is for text still being worked out.
-- Space panels have two cut corners and amber brackets. Shading is flat, two tones, with a near-black outline.
+It belongs with Pixel PDF and looks like it. Reuse that look, don't invent.
+- Two themes and no more: Dusk (light, the default) and Lo-fi (dark). Check a visible change in both.
+- Colours are in `src/PixelCaption/UI/Look.cs`, the same as Pixel PDF's. Titles are in Gelasio, the rest in the desktop's font.
+- Panels have a thin line and a hard shadow to the lower right. Icons are pixelarticons, or drawn on their grid of 24.
+- The accent marks the active control, words still being worked out, and anything that needs attention.
 - Less text: no words where an icon or colour says it. No flashes or pops.
-- The window stays fully see-through until the mouse is over it.
+- The window stays fully see-through until the mouse is over it, apart from before the first caption. The cat is only there then.
 
 ## Working agreements
 
-- The app must run on any Windows PC by itself. Nothing in it may depend on SSH or on one particular computer.
+- Linux only, with GNOME on Ubuntu first. The app must run on any PC by itself. Nothing in it may depend on SSH or on one particular computer.
 - Save audio or captions only while Record is on, and show that it is on. Never upload them without the owner asking.
-- Keep the window hidden from recordings by default.
+- Captions never take the focus from the window the user types in.
+- The repository is public: nothing personal in code, pictures or commits, and commits use the noreply address.
 - Commit atomically and only when asked. Never print the owner's personal details.
 - Never merge into `main` or push to it without the owner's approval of that change.
 - Record trade-offs in `docs/decisions.md`, newest first.
+- Keep the README short: what it is, setting it up, pictures. Details go in `docs/`.
 - Name branches `<type>/<short-description>`: `feature/`, `fix/`, `refactor/`, `chore/` or `release/`.
 - Show every visible change with a screenshot in the pull request.
 
@@ -31,5 +34,5 @@ Space is the default theme, with Space Kickers as its reference. Reuse it, don't
 ## Check a change
 
 1. Run `dotnet test`.
-2. Run `dotnet run --project src/LiveCaptions -- --test-file <wav>` and watch the captions through to the end.
+2. Run `dotnet run --project src/PixelCaption -- --test-file <wav>` and watch the captions through to the end.
 3. After changing `Remote/`, also try it against a second computer.

@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=Pixel Caption
+GenericName=Live captions
+Comment=Captions for your microphone and for anything the computer plays
+Exec=pixel-caption
+Icon=dev.dreadwing5.PixelCaption
+Categories=Utility;Accessibility;
+Keywords=subtitles;transcribe;speech;record;
+StartupWMClass=pixel-caption
+StartupNotify=false
+Actions=toggle;
+
+[Desktop Action toggle]
+Name=Show or hide captions
+Exec=pixel-caption --toggle

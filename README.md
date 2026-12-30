@@ -1,113 +1,67 @@
-# Live Captions
+# Pixel Caption
 
-<img src="src/LiveCaptions/Assets/icon.png" width="96" alt="Live Captions icon">
+<img src="install/dev.dreadwing5.PixelCaption.svg" width="96" alt="Pixel Caption icon">
 
-See-through captions for your mic, and for anything the computer plays, on top of whatever you are doing. Runs on one Windows PC, with nothing sent to a cloud service. A second PC with a faster graphics card can do the work instead.
+Live captions for Linux, on top of whatever you are doing. For your mic, and for anything the computer plays: videos, calls, games.
 
-![Live Captions, transparent and with the controls showing](docs/screenshot.png)
+![Captions appearing over a picture while someone speaks](docs/captions.gif)
 
-How it compares with the captions built into Windows: [docs/windows-live-captions.md](docs/windows-live-captions.md).
+The speech is recognised on your PC. Nothing goes to a cloud service.
 
-## Use it
+## What it does
 
-Run `LiveCaptions.exe` and wait for "Listening". The frame stays visible until the first caption, so you can find it and move it. Nothing needs installing. The first start downloads a speech model (190 MB).
+- **See-through:** only the words show, until your mouse is over them. You choose how solid the background is.
+- **Stays out of the way:** let it float, or fix it to the top or bottom of the screen, where other windows make room.
+- **Record:** saves the sound, a transcript with times, and subtitles for a video editor.
+- **Borrow a faster PC:** a computer with a good graphics card can do the work for a slow laptop.
+- **Two themes:** Dusk is light, Lo-fi is dark. They are the same as in [Pixel PDF](https://github.com/dreadwing5/pixel-pdf).
 
-- **Move or resize:** drag anywhere, or drag an edge.
-- **Controls:** hover to show text size, background, visibility in recordings, settings and close.
-- **Recordings:** the window is hidden from OBS and other screen capture until you click the eye.
-- **Record:** the round button saves the audio and a transcript with times. Press it again to stop, then click the path it shows to open the folder. The time stays on screen while it records.
-- **Show or hide:** Ctrl+Alt+F10, or "Show captions" in the tray menu. It keeps listening while hidden.
-- **Clicks:** "Let clicks pass through" in the tray menu makes the window ignore the mouse. Turn it off from the same menu.
+![Captions fixed to the top in Dusk and to the bottom in Lo-fi](docs/docked.png)
 
-Blue text is still being worked out. White text is final.
+## Install
 
-## Settings
-
-<img src="docs/settings.png" width="345" alt="Settings window">
-
-| Quality | Download | Good for |
-|---|---|---|
-| Fast | 60 MB | A PC without a usable graphics card |
-| Balanced | 190 MB | Most PCs |
-| Best | 574 MB | A dedicated graphics card |
-
-**Listen to** chooses the microphone, the computer's own sound (videos and calls), or both. Two voices at the same moment do not transcribe well.
-
-**Position** keeps the captions floating, or fixes them to the top or bottom of the screen, where other windows make room for them.
-
-**Caption font** and **Caption colour** change only the captions.
-
-![Captions fixed to the top, with two caption styles](docs/docked.png)
-
-**Background transparency** goes from 0% (solid) to 100% (only the words). The captions change as you drag. The button on the caption window steps through 100%, 50% and 10%. The background stays at least half solid while the mouse is over it, so the buttons can be read.
-
-**Theme** is Space, Dark, Light or Material (Google's Material Design). It also changes the caption colours: Light uses dark text with a white edge.
-
-![The Space, Dark, Light and Material themes](docs/themes.png)
-
-**Names to get right** is a list of words it would otherwise mishear.
-
-## Recordings
-
-Each recording gets its own folder in `Documents\Live Captions`, or in the folder set under "Save recordings in" in Settings. "Open recordings" in the tray menu goes there.
-
-| File | What is in it |
-|---|---|
-| `audio.wav` | What the app heard: the mic, computer sound or both. About 115 MB an hour |
-| `transcript.txt` | Every caption with its time, such as `[00:01:24] So I dash through the gap` |
-| `subtitles.srt` | The same with start and end times, for video editors and players |
-
-The sound is speech quality (16 kHz mono), so use OBS for the sound of a video. If the app closes in the middle of a phrase, that phrase is in the audio but not the transcript.
-
-## Use another computer
-
-1. On the faster PC, open Live Captions, turn on **Let another computer use this one**, and save. Settings then shows its address and pairing code. Allow it through the Windows firewall if asked.
-2. On this PC, choose **Another computer** in Settings and enter both.
-
-The connection is encrypted, and only a computer with the code can use it.
-
-### Through an SSH tunnel
-
-Live Captions knows nothing about SSH, but a tunnel works when the other PC is only reachable that way. Copy `LiveCaptions.exe` there, then keep this running:
+On Ubuntu 24.04 or later, download the `.deb` from the [releases](https://github.com/dreadwing5/pixel-caption/releases) and install it from its folder:
 
 ```
-ssh -L 48765:127.0.0.1:48765 my-pc "LiveCaptions.exe --server --quality best --stop-with-input"
+sudo apt install ./pixel-caption_1.0.0_amd64.deb
 ```
 
-It prints the pairing code, which stays the same each time. The address to enter is `127.0.0.1`.
-
-## Options
-
-| Option | What it does |
-|---|---|
-| `--server` | Transcribe for another computer, with no window. Only reachable from the same PC, as with a tunnel |
-| `--lan` | With `--server`: accept other computers on the network |
-| `--quality fast\|balanced\|best` | With `--server`: choose the speech model |
-| `--stop-with-input` | With `--server`: stop when the input closes, such as when SSH disconnects |
-| `--test-file speech.wav` | Use a recording instead of the mic (16 kHz, mono, 16-bit) |
-| `--data folder` | Keep settings and models somewhere other than `%LOCALAPPDATA%\LiveCaptions` |
-
-## How it works
+Or build it yourself with the .NET 10 SDK. This installs it into your home folder, without a password:
 
 ```
-mic -> SpeechSession (cuts phrases) -> WhisperEngine (graphics card, or processor) -> CaptionWindow
-mic -> CaptionClient -> encrypted connection -> CaptionServer -> the same two steps -> CaptionWindow
+git clone https://github.com/dreadwing5/pixel-caption
+cd pixel-caption
+./install.sh
 ```
 
-Audio and captions are saved only while Record is on, and only on this PC.
+The first start downloads a speech model (190 MB).
 
-| Path in `src/LiveCaptions` | What is there |
-|---|---|
-| `CaptionService.cs` | Runs captions here or remotely, and retries after a problem |
-| `Audio/` | Microphone, computer sound, test recordings, and saving a recording |
-| `Speech/` | Speech detection, phrase cutting, Whisper and model downloads |
-| `Remote/` | Pairing, encryption, client and server |
-| `UI/` | Windows, controls, colours and font |
+## Set it up
 
-## Build it
+1. Start Pixel Caption and wait for "Listening".
+2. Move the mouse over the window and open the settings. Under **Listen to**, choose the microphone, computer sound or both.
+3. For a shortcut to show and hide the captions, open GNOME's Settings, then Keyboard, View and Customise Shortcuts, Custom Shortcuts. Add one with the command `pixel-caption --toggle`.
 
-Needs the .NET 10 SDK.
+<img src="docs/settings.png" width="380" alt="The settings">
 
-- `dotnet run --project src/LiveCaptions` starts it.
-- `dotnet test` runs the tests.
-- `powershell -File tools/publish.ps1` makes `publish\LiveCaptions.exe`, one file that runs on any 64-bit Windows PC.
+Orange words are still being worked out. The icon in the top bar has the rest: record, hide, or let clicks pass through.
+
+**[The guide](docs/guide.md)** explains every setting, recordings, and using another computer.
+
+**Good to know**
+
+- It understands English only.
+- The captions are part of your screen, so they show in recordings and shared screens. Hide them first if you don't want that: GNOME has no way to leave a window out.
+- The icon in the top bar needs the AppIndicator extension. Ubuntu has it already.
+
+## Made with AI
+
+This was my idea, and Claude Opus 5.6 wrote the code. I asked for C# because that's my main language. It is tested, and if anything is wrong with it, I take full responsibility: [open an issue](https://github.com/dreadwing5/pixel-caption/issues) and tell me.
+
+## Contributing
+
+Got a request, or something broke? [Open an issue](https://github.com/dreadwing5/pixel-caption/issues) or just send a pull request. You don't have to be good at C#. [CONTRIBUTING.md](CONTRIBUTING.md) has what helps the most and how to start.
+
+## Licence
+
+[MIT](LICENSE). It is built on [whisper.cpp](https://github.com/ggml-org/whisper.cpp) through [Whisper.net](https://github.com/sandrohanea/whisper.net), [Silero VAD](https://github.com/snakers4/silero-vad), [Avalonia](https://github.com/AvaloniaUI/Avalonia), [NAudio](https://github.com/naudio/NAudio), [pixelarticons](https://github.com/halfmage/pixelarticons) and the font [Gelasio](https://github.com/SorkinType/Gelasio). [install/copyright](install/copyright) lists them all with their licences.
